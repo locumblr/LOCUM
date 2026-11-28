@@ -7,7 +7,7 @@
 - **Frontend:** React + Vite (JSX, no TypeScript)
 - **Backend:** Supabase (auth, Postgres, storage, edge functions)
 - **Hosting:** Vercel
-- **Email:** Resend API → `noreply@bookmylocum.com`, reply-to `locum.blr@gmail.com`
+- **Email:** Resend API → `LOCUM <noreply@bookmylocum.com>` (code default; override with the `EMAIL_FROM` secret), reply-to `locum.blr@gmail.com`
 - **Domain:** GoDaddy (bookmylocum.com) — www CNAME still has invalid config in Vercel
 - **GitHub:** locumblr/LOCUM (private)
 - **Supabase project ID:** xdadenailnapeskzacyt
@@ -71,7 +71,10 @@ src/pages/
 ---
 
 ## Email (Resend)
-- From: `noreply@bookmylocum.com` (plain format, no display name)
+- From: `LOCUM <noreply@bookmylocum.com>` (code default; override with the `EMAIL_FROM` secret)
+- Privacy / legal / grievance contact: `locum.blr@gmail.com`
+- Never use the owner's personal name or any medical title in the product; the operator is AK Tech
+- All LOCUM contact, support and legal addresses are locum.blr@gmail.com; transactional mail sends from noreply@bookmylocum.com
 - Reply-to: `locum.blr@gmail.com`
 - Triggers: registration confirmation, admin approval, duty lock/expiry notifications
 
@@ -97,6 +100,6 @@ src/pages/
 ---
 
 ## People & Contacts
-- Founder/developer: Akhil (orthopaedic surgeon, Bangalore)
+- Owner: AK Tech (sole proprietorship, Bengaluru, India)
 - Support email: locum.blr@gmail.com
-- Business structure: Sole proprietorship, single GSTIN covering LOCUM + Dishcovery + SURGEON
+- Business structure: Sole proprietorship (AK Tech), single GSTIN across its products

@@ -172,7 +172,7 @@ function Landing() {
           </div>
         </div>
         <div className="footer-bottom">
-          <p>© 2026 LOCUM Healthcare Technologies. All rights reserved. Bangalore, India.</p>
+          <p>© 2026 LOCUM · A product of AK Tech, Bengaluru</p>
         </div>
       </footer>
     </div>

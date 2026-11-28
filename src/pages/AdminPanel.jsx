@@ -188,7 +188,7 @@ function AdminPanel() {
     doc.text("LOCUM", 20, 22);
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.text("Healthcare Technologies, Bangalore, India", 20, 32);
+    doc.text("A product of AK Tech, Bengaluru, India", 20, 32);
     doc.text("locum.blr@gmail.com", pageWidth - 20, 32, { align: "right" });
 
     doc.setTextColor(30, 58, 95);
@@ -319,7 +319,7 @@ function AdminPanel() {
     doc.setFontSize(9);
     doc.setTextColor(150, 150, 150);
     doc.setFont("helvetica", "normal");
-    doc.text("LOCUM Healthcare Technologies | Bangalore, India | locum.blr@gmail.com", pageWidth / 2, doc.internal.pageSize.getHeight() - 12, { align: "center" });
+    doc.text("LOCUM · A product of AK Tech, Bengaluru | locum.blr@gmail.com", pageWidth / 2, doc.internal.pageSize.getHeight() - 12, { align: "center" });
 
     doc.save(`LOCUM-Invoice-${invoiceNumber}.pdf`);
   };

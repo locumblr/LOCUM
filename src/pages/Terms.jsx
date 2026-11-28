@@ -18,7 +18,7 @@ function Terms() {
 
         <section>
           <h2>1. About LOCUM</h2>
-          <p>LOCUM ("the Platform", "we", "us") is an online marketplace that connects independent medical professionals ("Doctors") with healthcare facilities ("Hospitals") for temporary and locum medical duties. LOCUM is operated by LOCUM Healthcare Technologies, Bangalore, India.</p>
+          <p>LOCUM ("the Platform", "we", "us") is an online marketplace that connects independent medical professionals ("Doctors") with healthcare facilities ("Hospitals") for temporary and locum medical duties. LOCUM is operated by AK Tech, a sole proprietorship based in Bengaluru, India.</p>
           <p>By registering on or using the Platform, you agree to be bound by these Terms of Service. If you do not agree, you must not use the Platform.</p>
         </section>
 

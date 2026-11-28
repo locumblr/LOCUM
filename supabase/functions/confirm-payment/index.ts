@@ -199,7 +199,7 @@ serve(async (req) => {
           Authorization: `Bearer ${RESEND_API_KEY}`,
         },
         body: JSON.stringify({
-          from: "noreply@bookmylocum.com",
+          from: Deno.env.get("EMAIL_FROM") ?? "LOCUM <noreply@bookmylocum.com>",
           reply_to: "locum.blr@gmail.com",
           to: hospital.email,
           subject: `Invoice ${invoiceNo} – Platform Fee Payment | LOCUM`,

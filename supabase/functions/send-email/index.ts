@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+// Override with `supabase secrets set EMAIL_FROM=...`; the sender domain must be verified in Resend.
+const EMAIL_FROM = Deno.env.get("EMAIL_FROM") ?? "LOCUM <noreply@bookmylocum.com>";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,7 +55,7 @@ serve(async (req) => {
         Authorization: `Bearer ${RESEND_API_KEY}`,
       },
       body: JSON.stringify({
-        from: "noreply@bookmylocum.com",
+        from: EMAIL_FROM,
         reply_to: "locum.blr@gmail.com",
         to: Array.isArray(to) ? to : [to],
         subject,
