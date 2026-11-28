@@ -260,7 +260,7 @@ function Profile() {
     doc.text("LOCUM", 20, 22);
     doc.setFontSize(10); doc.setFont("helvetica", "normal");
     doc.text("A product of AK Tech, Bengaluru, India", 20, 32);
-    doc.text("support@aktechindia.com", pageWidth - 20, 32, { align: "right" });
+    doc.text("locum.blr@gmail.com", pageWidth - 20, 32, { align: "right" });
     doc.setTextColor(30, 58, 95);
     doc.setFontSize(20); doc.setFont("helvetica", "bold");
     doc.text("INVOICE", pageWidth - 20, 55, { align: "right" });
@@ -333,7 +333,7 @@ function Profile() {
     doc.setTextColor(30, 58, 95); doc.setFontSize(10); doc.setFont("helvetica", "bold");
     doc.text("Payment Details", 20, finalY + 44);
     doc.setFont("helvetica", "normal"); doc.setTextColor(80, 80, 80);
-    doc.text("Please contact support@aktechindia.com for bank transfer details.", 20, finalY + 52);
+    doc.text("Please contact locum.blr@gmail.com for bank transfer details.", 20, finalY + 52);
     if (invoice.status === "paid") {
       doc.setTextColor(46, 125, 50); doc.setFontSize(28); doc.setFont("helvetica", "bold");
       doc.text("PAID", pageWidth - 20, finalY + 52, { align: "right" });
@@ -341,7 +341,7 @@ function Profile() {
     doc.setDrawColor(200, 200, 200);
     doc.line(20, doc.internal.pageSize.getHeight() - 20, pageWidth - 20, doc.internal.pageSize.getHeight() - 20);
     doc.setFontSize(9); doc.setTextColor(150, 150, 150); doc.setFont("helvetica", "normal");
-    doc.text("LOCUM · A product of AK Tech, Bengaluru | support@aktechindia.com", pageWidth / 2, doc.internal.pageSize.getHeight() - 12, { align: "center" });
+    doc.text("LOCUM · A product of AK Tech, Bengaluru | locum.blr@gmail.com", pageWidth / 2, doc.internal.pageSize.getHeight() - 12, { align: "center" });
     doc.save(`LOCUM-Invoice-${invoiceNumber}.pdf`);
   };
 
@@ -644,7 +644,7 @@ function Profile() {
               ) : (
                 <div style={{ background: "#f5f7fa", padding: 14, borderRadius: 8, marginBottom: 16 }}>
                   <p style={{ color: "#555", fontSize: 14, margin: "0 0 8px" }}>Please transfer Rs.{pendingInvoice.total_due?.toLocaleString()} to our bank account and click <strong>Mark as PAID</strong> below.</p>
-                  <p style={{ color: "#888", fontSize: 13, margin: 0 }}>Contact support@aktechindia.com for bank transfer details.</p>
+                  <p style={{ color: "#888", fontSize: 13, margin: 0 }}>Contact locum.blr@gmail.com for bank transfer details.</p>
                 </div>
               )}
               <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>

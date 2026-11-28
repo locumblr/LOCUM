@@ -181,7 +181,7 @@ serve(async (req) => {
     <!-- Footer -->
     <div style="border-top:1px solid #eee;padding-top:18px;font-size:12px;color:#aaa;line-height:1.6;">
       This is a computer-generated invoice and does not require a signature.<br>
-      For queries, contact <a href="mailto:support@aktechindia.com" style="color:#1e3a5f;">support@aktechindia.com</a><br>
+      For queries, contact <a href="mailto:locum.blr@gmail.com" style="color:#1e3a5f;">locum.blr@gmail.com</a><br>
       LOCUM | bookmylocum.com
     </div>
 
@@ -199,8 +199,8 @@ serve(async (req) => {
           Authorization: `Bearer ${RESEND_API_KEY}`,
         },
         body: JSON.stringify({
-          from: Deno.env.get("EMAIL_FROM") ?? "noreply@bookmylocum.com",
-          reply_to: "support@aktechindia.com",
+          from: Deno.env.get("EMAIL_FROM") ?? "LOCUM <noreply@bookmylocum.com>",
+          reply_to: "locum.blr@gmail.com",
           to: hospital.email,
           subject: `Invoice ${invoiceNo} – Platform Fee Payment | LOCUM`,
           html: invoiceHtml,

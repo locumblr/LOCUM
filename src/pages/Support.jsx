@@ -16,7 +16,7 @@ function Support() {
     e.preventDefault();
     setLoading(true);
     try {
-      await fetch("https://formsubmit.co/ajax/support@aktechindia.com", {
+      await fetch("https://formsubmit.co/ajax/locum.blr@gmail.com", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({
@@ -29,7 +29,7 @@ function Support() {
       });
       setSubmitted(true);
     } catch (err) {
-      alert("Error sending message. Please email us directly at support@aktechindia.com");
+      alert("Error sending message. Please email us directly at locum.blr@gmail.com");
     }
     setLoading(false);
   };
@@ -44,7 +44,7 @@ function Support() {
         <h1>Support & Contact Us</h1>
         <p className="support-subtitle">We're here to help. Reach out and we'll get back to you within 24 hours.</p>
         <div className="contact-cards">
-          <div className="contact-card"><span className="contact-icon">✉️</span><h3>Email Us</h3><p>support@aktechindia.com</p></div>
+          <div className="contact-card"><span className="contact-icon">✉️</span><h3>Email Us</h3><p>locum.blr@gmail.com</p></div>
           <div className="contact-card"><span className="contact-icon">📍</span><h3>Location</h3><p>Bangalore, Karnataka, India</p></div>
           <div className="contact-card"><span className="contact-icon">🕐</span><h3>Response Time</h3><p>Within 24 hours</p></div>
         </div>

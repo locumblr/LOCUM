@@ -108,7 +108,7 @@ function Privacy() {
             <li>Withdraw consent for data processing where applicable</li>
             <li>Lodge a complaint with the relevant data protection authority</li>
           </ul>
-          <p>To exercise these rights, contact us at <strong>legal@aktechindia.com</strong></p>
+          <p>To exercise these rights, contact us at <strong>locum.blr@gmail.com</strong></p>
         </section>
 
         <section>
@@ -128,7 +128,7 @@ function Privacy() {
 
         <section>
           <h2>13. Contact</h2>
-          <p>For privacy-related questions or requests, contact us at: <strong>legal@aktechindia.com</strong></p>
+          <p>For privacy-related questions or requests, contact us at: <strong>locum.blr@gmail.com</strong></p>
         </section>
       </div>
     </div>

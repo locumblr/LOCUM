@@ -24,7 +24,7 @@ serve(async (req) => {
 
   try {
     if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
-      return json({ error: "Online payments are not set up yet. Please contact support@aktechindia.com." }, 503);
+      return json({ error: "Online payments are not set up yet. Please contact locum.blr@gmail.com." }, 503);
     }
 
     const { duty_id } = await req.json();
