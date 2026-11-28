@@ -2,6 +2,9 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+// Switch to "LOCUM <noreply@aktechindia.com>" with `supabase secrets set EMAIL_FROM=...`
+// once aktechindia.com is verified in Resend; unverified senders are rejected.
+const EMAIL_FROM = Deno.env.get("EMAIL_FROM") ?? "noreply@bookmylocum.com";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,8 +56,8 @@ serve(async (req) => {
         Authorization: `Bearer ${RESEND_API_KEY}`,
       },
       body: JSON.stringify({
-        from: "noreply@bookmylocum.com",
-        reply_to: "locum.blr@gmail.com",
+        from: EMAIL_FROM,
+        reply_to: "support@aktechindia.com",
         to: Array.isArray(to) ? to : [to],
         subject,
         html,

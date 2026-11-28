@@ -18,7 +18,7 @@ function Privacy() {
 
         <section>
           <h2>1. Introduction</h2>
-          <p>LOCUM Healthcare Technologies ("LOCUM", "we", "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and share your personal information when you use the LOCUM platform.</p>
+          <p>LOCUM, a product of AK Tech, a sole proprietorship based in Bengaluru, India ("LOCUM", "we", "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and share your personal information when you use the LOCUM platform.</p>
         </section>
 
         <section>
@@ -108,7 +108,7 @@ function Privacy() {
             <li>Withdraw consent for data processing where applicable</li>
             <li>Lodge a complaint with the relevant data protection authority</li>
           </ul>
-          <p>To exercise these rights, contact us at <strong>privacy@locumblr.in</strong></p>
+          <p>To exercise these rights, contact us at <strong>legal@aktechindia.com</strong></p>
         </section>
 
         <section>
@@ -128,7 +128,7 @@ function Privacy() {
 
         <section>
           <h2>13. Contact</h2>
-          <p>For privacy-related questions or requests, contact us at: <strong>privacy@locumblr.in</strong></p>
+          <p>For privacy-related questions or requests, contact us at: <strong>legal@aktechindia.com</strong></p>
         </section>
       </div>
     </div>

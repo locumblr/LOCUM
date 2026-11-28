@@ -16,7 +16,7 @@ function Help() {
     e.preventDefault();
     setLoading(true);
     try {
-      await fetch("https://formsubmit.co/ajax/locum.blr@gmail.com", {
+      await fetch("https://formsubmit.co/ajax/support@aktechindia.com", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({
@@ -29,7 +29,7 @@ function Help() {
       });
       setSubmitted(true);
     } catch (err) {
-      alert("Error sending message. Please email us directly at locum.blr@gmail.com");
+      alert("Error sending message. Please email us directly at support@aktechindia.com");
     }
     setLoading(false);
   };
@@ -47,7 +47,7 @@ function Help() {
       <div className="help-contact-cards">
         <div className="help-contact-card">
           <span>✉️</span>
-          <p>locum.blr@gmail.com</p>
+          <p>support@aktechindia.com</p>
         </div>
         <div className="help-contact-card">
           <span>🕐</span>

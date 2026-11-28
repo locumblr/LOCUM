@@ -189,8 +189,8 @@ function AdminPanel() {
     doc.text("LOCUM", 20, 22);
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.text("Healthcare Technologies, Bangalore, India", 20, 32);
-    doc.text("locum.blr@gmail.com", pageWidth - 20, 32, { align: "right" });
+    doc.text("A product of AK Tech, Bengaluru, India", 20, 32);
+    doc.text("support@aktechindia.com", pageWidth - 20, 32, { align: "right" });
 
     doc.setTextColor(30, 58, 95);
     doc.setFontSize(20);
@@ -306,7 +306,7 @@ function AdminPanel() {
     doc.text("Payment Details", 20, finalY + 44);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(80, 80, 80);
-    doc.text("Please contact locum.blr@gmail.com for bank transfer details.", 20, finalY + 52);
+    doc.text("Please contact support@aktechindia.com for bank transfer details.", 20, finalY + 52);
 
     if (invoice.status === "paid") {
       doc.setTextColor(46, 125, 50);
@@ -320,7 +320,7 @@ function AdminPanel() {
     doc.setFontSize(9);
     doc.setTextColor(150, 150, 150);
     doc.setFont("helvetica", "normal");
-    doc.text("LOCUM Healthcare Technologies | Bangalore, India | locum.blr@gmail.com", pageWidth / 2, doc.internal.pageSize.getHeight() - 12, { align: "center" });
+    doc.text("LOCUM · A product of AK Tech, Bengaluru | support@aktechindia.com", pageWidth / 2, doc.internal.pageSize.getHeight() - 12, { align: "center" });
 
     doc.save(`LOCUM-Invoice-${invoiceNumber}.pdf`);
   };
@@ -425,7 +425,7 @@ function AdminPanel() {
               <p>Congratulations, ${isDoctor ? "Dr. " : ""}${professional.first_name} ${professional.last_name}!</p>
               <p>Your ${roleLabel} account has been <strong>verified and approved</strong>. You can now log in and start booking locum duties.</p>
               <a href="https://bookmylocum.com/login" style="display: inline-block; padding: 14px 28px; background: #1e3a5f; color: white; text-decoration: none; border-radius: 8px; margin-top: 20px;">Login Now</a>
-              <p style="margin-top: 24px; color: #888; font-size: 13px;">If you have any questions, contact us at <a href="mailto:locum.blr@gmail.com">locum.blr@gmail.com</a></p>
+              <p style="margin-top: 24px; color: #888; font-size: 13px;">If you have any questions, contact us at <a href="mailto:support@aktechindia.com">support@aktechindia.com</a></p>
               <p style="color: #888; font-size: 13px;">— Team LOCUM | <a href="https://bookmylocum.com">bookmylocum.com</a></p>
             </div>
           `,
@@ -454,7 +454,7 @@ function AdminPanel() {
                 <p>Your hospital account has been <strong>verified and approved</strong>.</p>
                 <p>Your department accounts have been automatically created. Log in to view your department codes and set fixed pay rates.</p>
                 <a href="https://bookmylocum.com/login" style="display: inline-block; padding: 14px 28px; background: #1e3a5f; color: white; text-decoration: none; border-radius: 8px; margin-top: 20px;">Login Now</a>
-                <p style="margin-top: 24px; color: #888; font-size: 13px;">If you have any questions, contact us at <a href="mailto:locum.blr@gmail.com">locum.blr@gmail.com</a></p>
+                <p style="margin-top: 24px; color: #888; font-size: 13px;">If you have any questions, contact us at <a href="mailto:support@aktechindia.com">support@aktechindia.com</a></p>
                 <p style="color: #888; font-size: 13px;">— Team LOCUM | <a href="https://bookmylocum.com">bookmylocum.com</a></p>
               </div>
             `,

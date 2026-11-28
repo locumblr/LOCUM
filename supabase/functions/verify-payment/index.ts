@@ -39,7 +39,7 @@ serve(async (req) => {
 
     const expected = await hmacHex(RAZORPAY_KEY_SECRET, `${razorpay_order_id}|${razorpay_payment_id}`);
     if (expected !== razorpay_signature) {
-      return json({ error: "Payment could not be verified. If money was deducted, contact locum.blr@gmail.com." }, 400);
+      return json({ error: "Payment could not be verified. If money was deducted, contact support@aktechindia.com." }, 400);
     }
 
     const service = createClient(
