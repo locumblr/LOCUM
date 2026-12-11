@@ -266,8 +266,9 @@ function Profile() {
 
   const generateInvoicePDF = async (invoice) => {
     const { data: duties } = await supabase.from("locum_duties").select("*").eq("hospital_id", invoice.hospital_id).eq("completed", true);
-    const { data: doctorDetails } = await supabase.from("doctors").select("id, first_name, last_name");
-    const { data: nurseDetails } = await supabase.from("nurses").select("id, first_name, last_name");
+    // Names of professionals booked on this hospital's own duties (others' profiles aren't readable directly).
+    const { data: bookedNames } = await supabase.rpc("get_booked_names");
+    const nameByDuty = Object.fromEntries((bookedNames || []).map(b => [b.duty_id, b.name]));
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     doc.setFillColor(30, 58, 95);
@@ -297,13 +298,7 @@ function Profile() {
     doc.setTextColor(30, 58, 95); doc.setFontSize(11); doc.setFont("helvetica", "bold");
     doc.text(`Billing Period: ${monthLabel}`, 20, 95);
     const dutyRows = (duties || []).map(duty => {
-      let staffName = "—";
-      if (duty.booked_by) {
-        const doctor = (doctorDetails || []).find(d => d.id === duty.booked_by);
-        const nurse = (nurseDetails || []).find(n => n.id === duty.booked_by);
-        if (doctor) staffName = `Dr. ${doctor.first_name} ${doctor.last_name}`;
-        else if (nurse) staffName = `${nurse.first_name} ${nurse.last_name}`;
-      }
+      const staffName = nameByDuty[duty.id] || "—";
       return [duty.date || "—", `${duty.start_time || ""} - ${duty.end_time || ""}`, duty.qualification || "—", staffName, `Rs.${(duty.gross_pay || duty.pay || 0).toLocaleString("en-IN")}`, `Rs.${(duty.platform_fee || 0).toLocaleString("en-IN")}`];
     });
     autoTable(doc, {
