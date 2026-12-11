@@ -5,6 +5,7 @@ import { sendEmail } from "../sendEmail";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import AdminRefundReviews from "./AdminRefundReviews";
+import AdminCredentialReviews from "./AdminCredentialReviews";
 import "./AdminPanel.css";
 
 function AdminPanel() {
@@ -33,8 +34,9 @@ function AdminPanel() {
     if (!data) { navigate("/"); return; }
   };
 
-  const fetchData = async () => {
-    setLoading(true);
+  // quiet: refresh in place without the loading screen (keeps sub-tab state).
+  const fetchData = async (quiet = false) => {
+    if (!quiet) setLoading(true);
     const { data: doc } = await supabase.from("doctors").select("*").order("created_at", { ascending: false });
     const { data: hosp } = await supabase.from("hospitals").select("*").order("created_at", { ascending: false });
     const { data: nur } = await supabase.from("nurses").select("*").order("created_at", { ascending: false });
@@ -507,6 +509,8 @@ function AdminPanel() {
   const flaggedNurses = nurses.filter(n => n.flagged);
   const flaggedTechnicians = technicians.filter(t => t.flagged);
   const pendingHospitals = hospitals.filter(h => h.status === "pending");
+  const credentialsToReview = [...doctors, ...nurses, ...technicians]
+    .filter(p => (p.credential_review_status || "pending") === "pending").length;
   const unpaidInvoices = invoices.filter(i => i.status !== "paid");
   const overdueInvoices = unpaidInvoices.filter(i => new Date(i.due_date) < new Date());
   const paymentRequestedInvoices = unpaidInvoices.filter(i => i.payment_requested && !i.admin_verified);
@@ -543,6 +547,9 @@ function AdminPanel() {
         </button>
         <button className={activeTab === "flagged" ? "active" : ""} onClick={() => setActiveTab("flagged")}>
           Flagged {(flaggedDoctors.length + flaggedNurses.length) > 0 && <span className="badge" style={{ background: "#e74c3c" }}>{flaggedDoctors.length + flaggedNurses.length}</span>}
+        </button>
+        <button className={activeTab === "credentials" ? "active" : ""} onClick={() => setActiveTab("credentials")}>
+          Credential Reviews {credentialsToReview > 0 && <span className="badge" style={{ background: "#1565c0" }}>{credentialsToReview}</span>}
         </button>
         <button className={activeTab === "refunds" ? "active" : ""} onClick={() => setActiveTab("refunds")}>Refund Reviews</button>
         <button className={activeTab === "billing" ? "active" : ""} onClick={() => { setActiveTab("billing"); fetchBilling(); }}>
@@ -748,6 +755,9 @@ function AdminPanel() {
           )}
 
           {activeTab === "refunds" && <AdminRefundReviews />}
+          {activeTab === "credentials" && (
+            <AdminCredentialReviews doctors={doctors} nurses={nurses} technicians={technicians} onChanged={() => fetchData(true)} />
+          )}
 
           {activeTab === "billing" && (
             <div className="billing-section">

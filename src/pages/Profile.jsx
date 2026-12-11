@@ -109,6 +109,11 @@ function Profile() {
   const [additionalQual, setAdditionalQual] = useState({ degree: "", certificate: null });
   const [addingQual, setAddingQual] = useState(false);
   const [additionalQuals, setAdditionalQuals] = useState([]);
+  // Admin's credential review of this professional (never affects account access).
+  const [review, setReview] = useState({ status: null, note: "" });
+  const [documentUrl, setDocumentUrl] = useState(null);
+  const [newDocument, setNewDocument] = useState(null);
+  const [uploadingDocument, setUploadingDocument] = useState(false);
 
   const [personal, setPersonal] = useState({
     firstName: "", lastName: "", email: "",
@@ -132,6 +137,8 @@ function Profile() {
         setPersonal({ firstName: data.first_name || "", lastName: data.last_name || "", email: data.email || "", phone: data.phone || "" });
         setQualification({ degree: data.qualification || "", experience: data.experience || "" });
         setAdditionalQuals(data.additional_qualifications || []);
+        setReview({ status: data.credential_review_status, note: data.credential_review_note || "" });
+        setDocumentUrl(data.document_url);
       }
     } else if (userRole === "nurse") {
       const { data } = await supabase.from("nurses").select("*").eq("id", user.id).single();
@@ -139,6 +146,16 @@ function Profile() {
         setPersonal({ firstName: data.first_name || "", lastName: data.last_name || "", email: data.email || "", phone: data.phone || "" });
         setQualification({ degree: data.qualification || "", experience: data.experience || "" });
         setAdditionalQuals(data.additional_qualifications || []);
+        setReview({ status: data.credential_review_status, note: data.credential_review_note || "" });
+        setDocumentUrl(data.document_url);
+      }
+    } else if (userRole === "technician") {
+      const { data } = await supabase.from("technicians").select("*").eq("id", user.id).single();
+      if (data) {
+        setPersonal({ firstName: data.first_name || "", lastName: data.last_name || "", email: data.email || "", phone: data.phone || "" });
+        setQualification({ degree: data.qualification || "", experience: data.experience || "" });
+        setReview({ status: data.credential_review_status, note: data.credential_review_note || "" });
+        setDocumentUrl(data.document_url);
       }
     } else if (userRole === "hospital") {
       const { data } = await supabase.from("hospitals").select("*").eq("id", user.id).single();
@@ -383,10 +400,42 @@ function Profile() {
     alert("Details updated successfully!");
   };
 
+  const providerTable = { doctor: "doctors", nurse: "nurses", technician: "technicians" }[role];
+
+  // Replaces the main registration/degree certificate. The database puts the
+  // profile back into the admin's review list.
+  const uploadNewDocument = async (e) => {
+    e.preventDefault();
+    if (!newDocument) { alert("Choose the file to upload."); return; }
+    setUploadingDocument(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const ext = newDocument.name.split(".").pop();
+      const path = `${providerTable}/${user.id}/document_${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage.from("documents").upload(path, newDocument);
+      if (uploadError) throw uploadError;
+      const { error } = await supabase.from(providerTable).update({ document_url: path }).eq("id", user.id);
+      if (error) throw error;
+      setDocumentUrl(path);
+      setNewDocument(null);
+      setReview({ status: "pending", note: "" });
+      alert("Document uploaded. Thank you! LOCUM will review it.");
+    } catch (err) {
+      alert("Error: " + err.message);
+    }
+    setUploadingDocument(false);
+  };
+
+  const viewMyDocument = async () => {
+    const { data, error } = await supabase.storage.from("documents").createSignedUrl(documentUrl, 60);
+    if (error) { alert("Could not open the document: " + error.message); return; }
+    window.open(data.signedUrl, "_blank");
+  };
+
   const saveQualification = async (e) => {
     e.preventDefault();
     const { data: { user } } = await supabase.auth.getUser();
-    const table = role === "nurse" ? "nurses" : "doctors";
+    const table = providerTable;
     const { error } = await supabase.from(table).update({ qualification: qualification.degree, experience: parseInt(qualification.experience) }).eq("id", user.id);
     if (error) { alert("Error: " + error.message); return; }
     alert("Qualification updated successfully!");
@@ -437,15 +486,15 @@ function Profile() {
 
       <div className="profile-card">
         <div className="photo-circle">
-          <span>{role === "nurse" ? "👩‍⚕️" : role === "doctor" ? "👨‍⚕️" : "🏥"}</span>
+          <span>{role === "nurse" ? "👩‍⚕️" : role === "doctor" ? "👨‍⚕️" : role === "technician" ? "🧑‍🔬" : "🏥"}</span>
         </div>
         <div className="profile-name">
           <h2>
             {role === "doctor" ? `Dr. ${personal.firstName} ${personal.lastName}` :
-             role === "nurse" ? `${personal.firstName} ${personal.lastName}` :
+             role === "nurse" || role === "technician" ? `${personal.firstName} ${personal.lastName}` :
              personal.hospitalName}
           </h2>
-          <p>{role === "doctor" || role === "nurse" ? qualification.degree : personal.email}</p>
+          <p>{providerTable ? qualification.degree : personal.email}</p>
           {role === "nurse" && <span style={{ background: "#f3e5f5", color: "#6a0dad", padding: "2px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600 }}>Nurse</span>}
           {pendingInvoice && role === "hospital" && (
             <span style={{ background: pendingInvoice.weeks_overdue > 0 ? "#fce4ec" : "#fff3e0", color: pendingInvoice.weeks_overdue > 0 ? "#c62828" : "#e65100", padding: "2px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600, marginLeft: 8 }}>
@@ -455,9 +504,18 @@ function Profile() {
         </div>
       </div>
 
+      {review.status === "update_requested" && (
+        <div style={{ background: "#fff8e1", border: "1px solid #ffe082", borderRadius: 10, padding: "14px 18px", margin: "0 0 16px" }}>
+          <strong style={{ color: "#e65100" }}>📄 LOCUM needs an update to your documents</strong>
+          <p style={{ margin: "6px 0", color: "#555" }}>{review.note}</p>
+          <button className="save-btn" style={{ marginTop: 4 }} onClick={() => setActiveTab("qualification")}>Upload new document</button>
+          <p style={{ margin: "6px 0 0", fontSize: 12, color: "#888" }}>Your account stays active in the meantime.</p>
+        </div>
+      )}
+
       <div className="tabs">
         <button className={activeTab === "personal" ? "active" : ""} onClick={() => setActiveTab("personal")}>Personal Details</button>
-        {(role === "doctor" || role === "nurse") && (
+        {providerTable && (
           <button className={activeTab === "qualification" ? "active" : ""} onClick={() => setActiveTab("qualification")}>Qualification</button>
         )}
         {(role === "doctor" || role === "nurse") && (
@@ -533,7 +591,8 @@ function Profile() {
       )}
 
       {/* ── QUALIFICATION ── */}
-      {activeTab === "qualification" && (role === "doctor" || role === "nurse") && (
+      {activeTab === "qualification" && providerTable && (
+        <>
         <form onSubmit={saveQualification} className="profile-form">
           <div className="form-group">
             <label>Primary Qualification</label>
@@ -545,6 +604,18 @@ function Profile() {
           </div>
           <button type="submit" className="save-btn">Save Changes</button>
         </form>
+
+        <form onSubmit={uploadNewDocument} className="profile-form" style={{ marginTop: 16 }}>
+          <div className="form-group">
+            <label>Registration / degree certificate</label>
+            {documentUrl
+              ? <p style={{ margin: "4px 0 8px", fontSize: 13 }}>Current document: <button type="button" onClick={viewMyDocument} style={{ background: "none", border: "none", color: "#1565c0", cursor: "pointer", padding: 0, textDecoration: "underline" }}>view</button></p>
+              : <p style={{ margin: "4px 0 8px", fontSize: 13, color: "#c62828" }}>No document uploaded yet.</p>}
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setNewDocument(e.target.files[0] || null)} />
+          </div>
+          <button type="submit" className="save-btn" disabled={uploadingDocument}>{uploadingDocument ? "Uploading..." : "Upload new document"}</button>
+        </form>
+        </>
       )}
 
       {/* ── ADDITIONAL QUALIFICATIONS ── */}
