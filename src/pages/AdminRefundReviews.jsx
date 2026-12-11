@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
+import { functionErrorMessage } from "../payments";
 
 // Admin review of hospitals' refund claims: the hospital's reason next to each
 // rejected applicant's credentials, then refund / credit / uphold the forfeit.
@@ -39,10 +40,24 @@ function AdminRefundReviews() {
     });
     setBusy(null);
     if (error) { alert(error.message); return; }
-    if (approve && resolution === "refund") {
-      alert(`Recorded. Now issue the refund of Rs.${(claim.amount_paise / 100).toLocaleString()} in the Razorpay dashboard (Payments → find the payment → Refund).`);
-    }
+    if (approve && resolution === "refund") await issueRefund(claim, false);
     fetchClaims(status);
+  };
+
+  // Sends the approved cash refund through Razorpay (also used to retry a failed one).
+  const issueRefund = async (claim, refresh = true) => {
+    setBusy(claim.claim_id);
+    const { data, error } = await supabase.functions.invoke("issue-refund", { body: { claim_id: claim.claim_id } });
+    setBusy(null);
+    if (error) alert("Refund not sent: " + await functionErrorMessage(error));
+    else alert(`Refund of Rs.${(claim.amount_paise / 100).toLocaleString()} sent to Razorpay (${data.refund_id}). It reaches the hospital in 5–7 working days.`);
+    if (refresh) fetchClaims(status);
+  };
+
+  const refundLabel = {
+    requested: "⏳ Refund sent to Razorpay, waiting for the bank",
+    processed: "✅ Refund completed",
+    failed: "⚠️ Refund failed",
   };
 
   return (
@@ -97,9 +112,23 @@ function AdminRefundReviews() {
                   <button className="reject-btn" disabled={busy === c.claim_id} onClick={() => resolve(c, false, null)}>Reject — fee forfeited</button>
                 </div>
               </> : (
-                <p style={{ marginTop: 8, fontSize: 13 }}>
-                  <strong>{c.status === "approved" ? `Approved (${c.resolution})` : "Rejected"}:</strong> {c.admin_note}
-                </p>
+                <div style={{ marginTop: 8, fontSize: 13 }}>
+                  <p style={{ margin: 0 }}>
+                    <strong>{c.status === "approved" ? `Approved (${c.resolution})` : "Rejected"}:</strong> {c.admin_note}
+                  </p>
+                  {c.resolution === "refund" && (
+                    <p style={{ margin: "6px 0 0" }}>
+                      {refundLabel[c.refund_status] || "Refund not sent yet"}
+                      {c.razorpay_refund_id && <span style={{ color: "#888" }}> · {c.razorpay_refund_id}</span>}
+                      {c.refund_error && <span style={{ color: "#c62828" }}> · {c.refund_error}</span>}
+                      {(!c.refund_status || c.refund_status === "failed") && (
+                        <button className="approve-btn" style={{ marginLeft: 8 }} disabled={busy === c.claim_id} onClick={() => issueRefund(c)}>
+                          {c.refund_status === "failed" ? "Retry refund" : "Send refund"}
+                        </button>
+                      )}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           );
