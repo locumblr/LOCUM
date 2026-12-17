@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { withdrawApplication } from "../applications";
 import "./DoctorLocums.css";
+import useAutoRefresh from "../useAutoRefresh";
 
 const formatDate = (dateStr) => {
   if (!dateStr) return "";
@@ -30,6 +31,7 @@ function ProfessionalLocums({ role }) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { fetchAll(); }, []);
+  useAutoRefresh(() => fetchAll());
 
   const fetchAll = async () => {
     const { data: { user } } = await supabase.auth.getUser();

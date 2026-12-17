@@ -6,6 +6,7 @@ import {
   applyForCover, withdrawCoverApplication,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
+import useAutoRefresh from "../useAutoRefresh";
 import "./DoctorDashboard.css";
 
 const formatDate = (dateStr) => {
@@ -48,6 +49,8 @@ function DoctorDashboard() {
   const [consultLoading, setConsultLoading] = useState(false);
 
   useEffect(() => { fetchDoctorData(); }, []);
+  // New duties appear without reopening the app.
+  useAutoRefresh(() => refresh(doctorQualifications, true), { enabled: doctorQualifications.length > 0 });
 
   const fetchDoctorData = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -65,9 +68,10 @@ function DoctorDashboard() {
     subscribeToPush(doctor.qualification, user.id);
   };
 
-  const refresh = (qualifications = doctorQualifications) => {
-    fetchDuties(qualifications);
-    fetchConsultations(qualifications);
+  // quiet: background refresh without the loading spinner.
+  const refresh = (qualifications = doctorQualifications, quiet = false) => {
+    fetchDuties(qualifications, quiet);
+    fetchConsultations(qualifications, quiet);
     fetchMyApplications().then(setApplications);
     fetchOpenCoverRequests().then(setCoverRequests);
   };
@@ -91,8 +95,8 @@ function DoctorDashboard() {
   // Open duties only carry the area; the hospital is revealed once a booking is confirmed.
   const DUTY_COLUMNS = "id, date, start_time, end_time, qualification, qualifications, pay, gross_pay, notes, area, duty_type";
 
-  const fetchDuties = async (qualifications) => {
-    setLoading(true);
+  const fetchDuties = async (qualifications, quiet = false) => {
+    if (!quiet) setLoading(true);
     const { data, error } = await supabase
       .from("locum_duties")
       .select(DUTY_COLUMNS)
@@ -105,8 +109,8 @@ function DoctorDashboard() {
     setLoading(false);
   };
 
-  const fetchConsultations = async (qualifications) => {
-    setConsultLoading(true);
+  const fetchConsultations = async (qualifications, quiet = false) => {
+    if (!quiet) setConsultLoading(true);
     const { data, error } = await supabase
       .from("locum_duties")
       .select(DUTY_COLUMNS)

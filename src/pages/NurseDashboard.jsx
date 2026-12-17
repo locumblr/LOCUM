@@ -6,6 +6,7 @@ import {
   applyForCover, withdrawCoverApplication,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
+import useAutoRefresh from "../useAutoRefresh";
 import "./NurseDashboard.css";
 
 const formatDate = (dateStr) => {
@@ -29,6 +30,8 @@ function NurseDashboard() {
   const [activeTab, setActiveTab] = useState("All");
 
   useEffect(() => { fetchNurseData(); }, []);
+  // New duties appear without reopening the app.
+  useAutoRefresh(() => refresh(true), { enabled: !!nurseName });
 
   const fetchNurseData = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -43,15 +46,16 @@ function NurseDashboard() {
     refresh();
   };
 
-  const refresh = () => {
-    fetchDuties();
+  // quiet: background refresh without the loading spinner.
+  const refresh = (quiet = false) => {
+    fetchDuties(quiet);
     fetchMyApplications().then(setApplications);
     fetchOpenCoverRequests().then(setCoverRequests);
   };
 
   // Open duties only carry the area; the hospital is revealed once a booking is confirmed.
-  const fetchDuties = async () => {
-    setLoading(true);
+  const fetchDuties = async (quiet = false) => {
+    if (!quiet) setLoading(true);
     const { data, error } = await supabase
       .from("locum_duties")
       .select("id, date, start_time, end_time, qualification, pay, gross_pay, notes, area")

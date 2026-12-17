@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import DutyApplicants from "../DutyApplicants";
 import "./HospitalDashboard.css";
+import useAutoRefresh from "../useAutoRefresh";
 
 const formatDate = (dateStr) => {
   if (!dateStr) return "";
@@ -216,6 +217,8 @@ function HospitalDashboard() {
   const [selectedTechCategory, setSelectedTechCategory] = useState("");
 
   useEffect(() => { fetchHospitalData(); }, []);
+  // New applicants and notifications appear without a reload.
+  useAutoRefresh(() => { fetchDuties(hospitalId, true); fetchNotifications(hospitalId); }, { enabled: !!hospitalId });
 
   const fetchHospitalData = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -231,8 +234,8 @@ function HospitalDashboard() {
     fetchNotifications(user.id);
   };
 
-  const fetchDuties = async (uid) => {
-    setLoading(true);
+  const fetchDuties = async (uid, quiet = false) => {
+    if (!quiet) setLoading(true);
     const [{ data, error }, { data: ov }, { data: covers }] = await Promise.all([
       supabase.from("locum_duties").select("*")
         .eq("hospital_id", uid).eq("completed", false)
