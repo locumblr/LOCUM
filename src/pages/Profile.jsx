@@ -46,7 +46,6 @@ function DepartmentCard({ dept, onUpdatePay, onUpdatePassword }) {
         <div>
           <h4 style={{ color: "#1e3a5f", margin: "0 0 4px" }}>{dept.department_name}</h4>
           <p style={{ color: "#888", fontSize: 13, margin: 0 }}>Login Code: <strong style={{ color: "#1e3a5f" }}>{dept.department_code}</strong></p>
-          <p style={{ color: "#888", fontSize: 13, margin: "4px 0 0" }}>Password: <strong>{dept.password}</strong></p>
         </div>
         <div style={{ textAlign: "right" }}>
           <p style={{ fontSize: 12, color: "#888", margin: "0 0 4px" }}>Fixed Pay</p>
