@@ -53,16 +53,24 @@ serve(async (req) => {
     const email = `dept-${dept.department_id}@departments.bookmylocum.com`;
 
     if (!dept.auth_user_id) {
+      let userId: string;
       const { data: created, error: createError } = await supabase.auth.admin.createUser({
         email,
         email_confirm: true,
         password: crypto.randomUUID() + crypto.randomUUID(),
         user_metadata: { role: "department", department_id: dept.department_id, hospital_id: dept.hospital_id },
       });
-      if (createError) throw createError;
+      if (createError) {
+        // An earlier sign-in created the user but didn't finish linking it: reuse it.
+        const { data: existing, error: lookupError } = await supabase.auth.admin.generateLink({ type: "magiclink", email });
+        if (lookupError || !existing?.user?.id) throw createError;
+        userId = existing.user.id;
+      } else {
+        userId = created.user.id;
+      }
       const { error: linkError } = await supabase
         .from("hospital_departments")
-        .update({ auth_user_id: created.user.id })
+        .update({ auth_user_id: userId })
         .eq("id", dept.department_id);
       if (linkError) throw linkError;
     }
