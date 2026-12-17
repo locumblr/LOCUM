@@ -4,6 +4,7 @@ import { supabase } from "../supabaseClient";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import "./Profile.css";
+import "./ProProfile.css";
 
 const doctorQualificationsList = [
   "MBBS (Bachelor of Medicine and Bachelor of Surgery)",
@@ -469,14 +470,12 @@ function Profile() {
   if (loading) return <p style={{ textAlign: "center", padding: 40, color: "#888" }}>Loading...</p>;
 
   return (
-    <div className="profile-container">
-      <div className="profile-header">
-        <h1>My Profile</h1>
-        <div className="header-buttons">
-          <button onClick={() => navigate(-1)}>← Back</button>
-          <button className="logout" onClick={logout}>Logout</button>
-        </div>
-      </div>
+    <div className="pro-profile">
+      <header className="pf-topbar">
+        <button className="pf-icon-btn" onClick={() => navigate(-1)} aria-label="Back">←</button>
+        <h1 className="pf-topbar-title">My Profile</h1>
+        <button className="pf-icon-btn pf-logout" onClick={logout} aria-label="Log out">⎋</button>
+      </header>
 
       <div className="profile-card">
         <div className="photo-circle">
@@ -507,30 +506,25 @@ function Profile() {
         </div>
       )}
 
-      <div className="tabs">
-        <button className={activeTab === "personal" ? "active" : ""} onClick={() => setActiveTab("personal")}>Personal Details</button>
-        {providerTable && (
-          <button className={activeTab === "qualification" ? "active" : ""} onClick={() => setActiveTab("qualification")}>Qualification</button>
-        )}
-        {(role === "doctor" || role === "nurse") && (
-          <button className={activeTab === "additional" ? "active" : ""} onClick={() => setActiveTab("additional")}>+ Add Qualification</button>
-        )}
-        <button className={activeTab === "password" ? "active" : ""} onClick={() => setActiveTab("password")}>Change Password</button>
-        <button className={activeTab === "history" ? "active" : ""} onClick={() => { setActiveTab("history"); fetchHistory(); }}>Duty History</button>
-        {role === "hospital" && (
-          <>
-            <button className={activeTab === "payments" ? "active" : ""} onClick={() => setActiveTab("payments")} style={{ position: "relative" }}>
-              💳 Payments
-              {pendingInvoice && !pendingInvoice.payment_requested && (
-                <span style={{ background: "#e74c3c", color: "white", borderRadius: "50%", width: 8, height: 8, display: "inline-block", marginLeft: 6 }} />
-              )}
-            </button>
-            <button className={activeTab === "departments" ? "active" : ""} onClick={() => { setActiveTab("departments"); fetchDepartments(); }}>
-              🏢 Departments
-            </button>
-          </>
-        )}
-      </div>
+      <nav className="pf-tabs" role="tablist">
+        {[
+          { key: "personal", icon: "👤", label: "Personal" },
+          ...(providerTable ? [{ key: "qualification", icon: "🎓", label: "Qualifications" }] : []),
+          { key: "password", icon: "🔒", label: "Password" },
+          { key: "history", icon: "🗓️", label: "Duty History", onOpen: fetchHistory },
+          ...(role === "hospital" ? [
+            { key: "payments", icon: "💳", label: "Payments", dot: pendingInvoice && !pendingInvoice.payment_requested },
+            { key: "departments", icon: "🏢", label: "Departments", onOpen: fetchDepartments },
+          ] : []),
+        ].map(t => (
+          <button key={t.key} className="pf-tab" role="tab" aria-selected={activeTab === t.key}
+            onClick={() => { setActiveTab(t.key); t.onOpen?.(); }}>
+            <span className="pf-tab-icon" aria-hidden="true">{t.icon}</span>
+            {t.label}
+            {t.dot && <span className="pf-dot" aria-label="Payment due" />}
+          </button>
+        ))}
+      </nav>
 
       {/* ── PERSONAL ── */}
       {activeTab === "personal" && (
@@ -613,7 +607,7 @@ function Profile() {
       )}
 
       {/* ── ADDITIONAL QUALIFICATIONS ── */}
-      {activeTab === "additional" && (role === "doctor" || role === "nurse") && (
+      {activeTab === "qualification" && (role === "doctor" || role === "nurse") && (
         <div className="history-section">
           <div style={{ background: "#e8f5e9", borderRadius: 10, padding: "12px 16px", marginBottom: 20, fontSize: 13, color: "#2e7d32", lineHeight: 1.6 }}>
             ✅ Add additional degrees or qualifications here. Each one you add lets you see and apply for duties that require it. Hospitals review your certificates before confirming a booking.

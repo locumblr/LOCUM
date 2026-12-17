@@ -1,0 +1,108 @@
+/* Profile page: centred, symmetric, mobile-first, matching ProDashboard.css.
+   Scoped under .pro-profile (and pf-* classes) so the global mobile
+   !important rules for .profile-header/.tabs don't apply. */
+
+.pro-profile {
+  --pf-navy: #1e3a5f;
+  --pf-navy-deep: #152b47;
+  --pf-ink: #1b2533;
+  --pf-muted: #6b7686;
+  --pf-line: #e3e8ef;
+  --pf-track: #e9eef5;
+  --pf-surface: #ffffff;
+  --pf-shadow: 0 1px 2px rgba(16, 32, 56, 0.04), 0 6px 20px rgba(16, 32, 56, 0.06);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 20px 64px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--pf-ink);
+}
+.pro-profile * { box-sizing: border-box; }
+
+/* ── Top bar: back · title · log out ── */
+.pf-topbar {
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center;
+  gap: 8px; margin: 4px 0 18px;
+}
+.pf-topbar-title {
+  text-align: center; margin: 0; color: var(--pf-navy);
+  font-size: 20px !important; font-weight: 700; letter-spacing: -0.01em;
+}
+.pf-icon-btn {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--pf-line);
+  background: var(--pf-surface); color: var(--pf-navy); box-shadow: var(--pf-shadow);
+  font-size: 20px !important; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.pf-icon-btn:active { transform: scale(0.96); }
+.pf-logout { color: #c0392b; }
+
+/* ── Identity card ── */
+.pro-profile .profile-card {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
+  background: var(--pf-surface); border: 1px solid var(--pf-line); border-radius: 20px;
+  padding: 24px 20px; margin: 0 0 18px; box-shadow: var(--pf-shadow);
+}
+.pro-profile .photo-circle {
+  width: 84px; height: 84px; border-radius: 50%; font-size: 42px;
+  background: linear-gradient(180deg, #eaf3fc, #dbe9f7);
+  display: flex; align-items: center; justify-content: center;
+}
+.pro-profile .profile-name h2 {
+  color: var(--pf-navy); font-size: 24px !important; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 4px;
+}
+.pro-profile .profile-name p { color: var(--pf-muted); font-size: 15px; margin: 0; }
+
+/* ── Tabs: equal tiles, two per row; an odd last tile spans the row ── */
+.pf-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 20px;
+}
+.pf-tab {
+  position: relative; height: 64px; width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  border: 1px solid var(--pf-line); border-radius: 14px; background: var(--pf-surface);
+  color: var(--pf-ink); font-size: 15px !important; font-weight: 600; cursor: pointer;
+  box-shadow: var(--pf-shadow); transition: background .15s, color .15s, border-color .15s;
+}
+.pf-tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.pf-tab-icon { font-size: 20px; line-height: 1; }
+.pf-tab[aria-selected="true"] { background: var(--pf-navy); border-color: var(--pf-navy); color: #fff; }
+.pf-dot { position: absolute; top: 10px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: #e74c3c; }
+
+/* ── Forms ── */
+.pro-profile > .profile-form,
+.pro-profile > form.profile-form {
+  background: var(--pf-surface); border: 1px solid var(--pf-line); border-radius: 18px;
+  padding: 20px; margin: 0 0 16px !important; box-shadow: var(--pf-shadow);
+}
+.pro-profile .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.pro-profile .form-group { min-width: 0; margin-bottom: 16px; gap: 6px; }
+.pro-profile .form-group label {
+  font-size: 13px; font-weight: 600; color: var(--pf-muted); text-transform: none; letter-spacing: 0;
+}
+.pro-profile .form-group input,
+.pro-profile .form-group select {
+  height: 48px; padding: 0 14px; border: 1px solid var(--pf-line); border-radius: 12px;
+  background: #f8fafc; color: var(--pf-ink); font-size: 16px !important; width: 100%; min-width: 0;
+  -webkit-appearance: none; appearance: none;
+}
+.pro-profile .form-group input[type="file"] { height: auto; padding: 12px 14px; }
+.pro-profile .form-group input:focus,
+.pro-profile .form-group select:focus { outline: none; border-color: var(--pf-navy); background: #fff; box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.12); }
+.pro-profile .form-group input:disabled { color: var(--pf-muted); background: #f1f4f8; }
+.pro-profile .save-btn {
+  width: 100%; height: 50px; border: 0; border-radius: 12px; background: var(--pf-navy); color: #fff;
+  font-size: 16px !important; font-weight: 600; cursor: pointer; margin-top: 4px;
+}
+.pro-profile .save-btn:hover { background: var(--pf-navy-deep); }
+.pro-profile .save-btn:disabled { background: #9aa6b5; }
+
+.pro-profile > .history-section { gap: 14px; }
+.pro-profile .history-card,
+.pro-profile .history-stat { border: 1px solid var(--pf-line); border-radius: 16px; box-shadow: var(--pf-shadow); }
+
+@media (max-width: 480px) {
+  .pro-profile { padding-left: 16px; padding-right: 16px; }
+  .pro-profile .form-row { grid-template-columns: 1fr; }
+  .pf-tab { font-size: 14px !important; }
+}
