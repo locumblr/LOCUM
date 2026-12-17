@@ -156,6 +156,26 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
     onChange();
   };
 
+  // Withdraw an open, unpaid duty. Applicants are told; a payment that arrives
+  // afterwards is refunded automatically.
+  const cancelDuty = async () => {
+    const warn = count > 0
+      ? `Cancel this duty?\n\n${count} ${count === 1 ? "professional has" : "professionals have"} applied and will be told the duty was withdrawn. This can't be undone.`
+      : "Cancel this duty? It will be removed from LOCUM. This can't be undone.";
+    if (!window.confirm(warn)) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("cancel_duty", { p_duty_id: duty.id });
+    setBusy(false);
+    if (error) { alert(error.message); return; }
+    onChange();
+  };
+  const cancelButton = (
+    <button style={{ ...btn, background: "transparent", color: "#c0392b", border: "1px solid #f1c3bd", marginTop: 10 }}
+      disabled={busy} onClick={cancelDuty}>
+      🗑 Cancel duty
+    </button>
+  );
+
   if (duty.booking_status === "expired") {
     return <div style={{ ...box, background: "#f5f5f5", color: "#888" }}>Closed without a selection.</div>;
   }
@@ -192,7 +212,12 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
   if (!isOpen) return null;
 
   if (count === 0 && !paid) {
-    return <div style={{ ...box, background: "#f5f7fa", color: "#666" }}>No applicants yet. We'll notify you when a matching professional applies.</div>;
+    return (
+      <div style={{ ...box, background: "#f5f7fa", color: "#666" }}>
+        No applicants yet. We'll notify you when a matching professional applies.
+        <div>{cancelButton}</div>
+      </div>
+    );
   }
 
   if (!paid) {
@@ -225,6 +250,7 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
         ) : (
           <p style={{ color: "#795500", margin: 0, fontWeight: 600 }}>Your hospital's main account pays the platform fee to unlock these applicants. Once paid, you can review and select here.</p>
         )}
+        <div>{cancelButton}</div>
       </div>
     );
   }

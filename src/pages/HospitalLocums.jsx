@@ -37,7 +37,7 @@ function HospitalLocums() {
     }
     setHospital(h);
     const [{ data, error }, { data: ov }, { data: covers }] = await Promise.all([
-      supabase.from("locum_duties").select("*").eq("hospital_id", user.id).order("date", { ascending: false }),
+      supabase.from("locum_duties").select("*").eq("hospital_id", user.id).or("booking_status.is.null,booking_status.neq.cancelled").order("date", { ascending: false }),
       supabase.rpc("get_duty_overview"),
       supabase.rpc("get_hospital_cover_requests"),
     ]);
