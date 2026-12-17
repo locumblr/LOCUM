@@ -1,0 +1,153 @@
+/* Professional (doctor) dashboard: centred, symmetric, mobile-first.
+   Own class names (pd-*) so the global mobile overrides in index.css/App.css,
+   many of them !important, don't reach this layout. */
+
+.pro-dash {
+  --pd-navy: #1e3a5f;
+  --pd-navy-deep: #152b47;
+  --pd-ink: #1b2533;
+  --pd-muted: #6b7686;
+  --pd-line: #e3e8ef;
+  --pd-track: #e9eef5;
+  --pd-surface: #ffffff;
+  --pd-green: #1f7a4d;
+  --pd-green-soft: #e5f4ec;
+  --pd-radius: 16px;
+  --pd-shadow: 0 1px 2px rgba(16, 32, 56, 0.04), 0 6px 20px rgba(16, 32, 56, 0.06);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: max(28px, env(safe-area-inset-top)) 20px 64px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--pd-ink);
+}
+.pro-dash * { box-sizing: border-box; }
+
+/* ── Header ── */
+.pd-header { text-align: center; margin-bottom: 24px; }
+.pd-eyebrow {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--pd-muted); margin: 0 0 6px;
+}
+.pd-title {
+  font-size: 30px !important; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--pd-navy); margin: 0;
+}
+
+/* ── Action row: three equal buttons ── */
+.pd-actions {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  margin: 0 auto 24px; max-width: 480px;
+}
+.pd-action {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  height: 68px; width: 100%;
+  border: 1px solid var(--pd-line); border-radius: 14px; background: var(--pd-surface);
+  color: var(--pd-navy); font-size: 13px !important; font-weight: 600; cursor: pointer;
+  box-shadow: var(--pd-shadow); transition: transform .15s, box-shadow .15s, background .15s;
+}
+.pd-action:hover { background: #f7f9fc; }
+.pd-action:active { transform: scale(0.98); }
+.pd-action-icon { font-size: 20px; line-height: 1; }
+.pd-menu-wrap { position: relative; }
+.pd-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 200; min-width: 180px;
+  background: var(--pd-surface); border: 1px solid var(--pd-line); border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(16, 32, 56, 0.16); overflow: hidden;
+}
+.pd-menu button {
+  display: block; width: 100%; padding: 14px 18px; border: 0; border-bottom: 1px solid #f0f2f6;
+  background: none; text-align: left; font-size: 15px !important; color: var(--pd-ink); cursor: pointer;
+}
+.pd-menu button:last-child { border-bottom: 0; color: #c0392b; }
+.pd-menu button:hover { background: #f5f7fa; }
+
+/* ── Notices ── */
+.pd-notice {
+  background: var(--pd-green-soft); color: var(--pd-green); border-radius: 14px;
+  padding: 14px 16px; margin: 0 0 20px; font-size: 14px; line-height: 1.5; text-align: center;
+}
+
+/* ── Segmented tabs ── */
+.pd-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  background: var(--pd-track); padding: 5px; border-radius: 16px; margin: 0 0 20px;
+}
+.pd-tab {
+  height: 52px; border: 0; border-radius: 12px; background: transparent; cursor: pointer;
+  font-size: 16px !important; font-weight: 600; color: var(--pd-muted);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background .2s, color .2s, box-shadow .2s;
+}
+.pd-tab[aria-selected="true"] {
+  background: var(--pd-surface); color: var(--pd-navy);
+  box-shadow: 0 1px 3px rgba(16, 32, 56, 0.12), 0 4px 12px rgba(16, 32, 56, 0.06);
+}
+.pd-count {
+  min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px;
+  background: var(--pd-navy); color: #fff; font-size: 12px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.pd-tab[aria-selected="false"] .pd-count { background: #c9d2de; color: var(--pd-ink); }
+.pd-tab-note { text-align: center; color: var(--pd-muted); font-size: 14px; margin: -6px 0 18px; }
+
+/* ── Filters ── */
+.pd-filters {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  background: var(--pd-surface); border: 1px solid var(--pd-line); border-radius: var(--pd-radius);
+  padding: 16px; margin: 0 0 20px; box-shadow: var(--pd-shadow);
+}
+.pd-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pd-label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pd-muted); }
+.pd-input {
+  display: block; width: 100%; min-width: 0; height: 48px; margin: 0;
+  padding: 0 14px; border: 1px solid var(--pd-line); border-radius: 12px; background: #f8fafc;
+  color: var(--pd-ink); font-size: 16px !important; outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+.pd-input:focus { border-color: var(--pd-navy); background: var(--pd-surface); box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.12); }
+/* iOS gives date inputs an intrinsic width that overflows; pin it to the field. */
+.pd-input[type="date"] { line-height: 48px; }
+.pd-input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.pd-clear {
+  grid-column: 1 / -1; justify-self: center; border: 0; background: none; cursor: pointer;
+  color: var(--pd-navy); font-weight: 600; font-size: 14px !important; padding: 4px 8px;
+}
+
+/* ── Empty / loading ── */
+.pd-empty {
+  text-align: center; background: var(--pd-surface); border: 1px dashed #cfd7e2; border-radius: var(--pd-radius);
+  padding: 36px 24px; color: var(--pd-muted);
+}
+.pd-empty-icon { font-size: 34px; margin-bottom: 10px; }
+.pd-empty-title { font-size: 17px; font-weight: 600; color: var(--pd-ink); margin: 0 0 6px; }
+.pd-empty p { margin: 0; font-size: 14px; line-height: 1.5; }
+.pd-empty button { margin-top: 14px; border: 0; background: none; color: var(--pd-navy); font-weight: 600; cursor: pointer; font-size: 14px !important; }
+
+/* ── Duty cards ── */
+.pro-dash .duties-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.pro-dash .duty-card {
+  background: var(--pd-surface); border: 1px solid var(--pd-line); border-radius: var(--pd-radius);
+  padding: 18px !important; box-shadow: var(--pd-shadow);
+}
+.pro-dash .duty-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.pro-dash .duty-header h3 { font-size: 17px; font-weight: 700; color: var(--pd-navy); margin: 0; }
+.pro-dash .pay { background: var(--pd-green-soft); color: var(--pd-green); padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.pro-dash .duty-details p { color: #4a5565; font-size: 14px; margin: 0 0 6px; }
+.pro-dash .book-btn {
+  width: 100%; height: 48px; margin-top: 14px; border: 0; border-radius: 12px;
+  background: var(--pd-navy); color: #fff; font-size: 16px !important; font-weight: 600; cursor: pointer;
+}
+.pro-dash .book-btn:hover { background: var(--pd-navy-deep); }
+.pro-dash .cover-requests-section { margin-bottom: 24px; }
+.pro-dash .cover-requests-section h2 { text-align: center; color: var(--pd-navy); font-size: 20px; margin: 0 0 4px; }
+.pro-dash .cover-requests-section .subtitle { text-align: center; color: var(--pd-muted); font-size: 14px; margin: 0 0 14px; }
+
+@media (min-width: 720px) {
+  .pro-dash .duties-grid { grid-template-columns: 1fr 1fr; }
+  .pd-title { font-size: 34px !important; }
+}
+@media (max-width: 480px) {
+  .pro-dash { padding-left: 16px; padding-right: 16px; }
+  .pd-filters { grid-template-columns: 1fr; }
+  .pd-tab { font-size: 15px !important; }
+}

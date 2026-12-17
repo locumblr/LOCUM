@@ -8,6 +8,7 @@ import {
 import ApplyButton from "../ApplyButton";
 import useAutoRefresh from "../useAutoRefresh";
 import "./DoctorDashboard.css";
+import "./ProDashboard.css";
 
 const formatDate = (dateStr) => {
   if (!dateStr) return "";
@@ -143,29 +144,34 @@ function DoctorDashboard() {
   const appliedCount = Object.values(applications).filter(s => s === "applied").length;
 
   return (
-    <div className="dashboard-container">
-      <div className="dashboard-header">
-        <div>
-          <h1>Doctor Dashboard</h1>
-          {doctorName && <p style={{ color: "#888", fontSize: 14 }}>Dr. {doctorName}</p>}
+    <div className="pro-dash">
+      <header className="pd-header">
+        <p className="pd-eyebrow">Doctor Dashboard</p>
+        <h1 className="pd-title">{doctorName ? `Dr. ${doctorName}` : "\u00a0"}</h1>
+      </header>
+
+      <nav className="pd-actions" aria-label="Main">
+        <button className="pd-action" onClick={() => navigate("/doctor/locums")}>
+          <span className="pd-action-icon" aria-hidden="true">📋</span>My Locums
+        </button>
+        <button className="pd-action" onClick={() => navigate("/doctor/profile")}>
+          <span className="pd-action-icon" aria-hidden="true">👤</span>Profile
+        </button>
+        <div className="pd-menu-wrap">
+          <button className="pd-action" aria-haspopup="menu" aria-expanded={showMenu} onClick={() => setShowMenu(!showMenu)}>
+            <span className="pd-action-icon" aria-hidden="true">⋯</span>More
+          </button>
+          {showMenu && (
+            <div className="pd-menu" role="menu">
+              <button role="menuitem" onClick={() => { navigate("/help"); setShowMenu(false); }}>❓ Help</button>
+              <button role="menuitem" onClick={logout}>🚪 Log out</button>
+            </div>
+          )}
         </div>
-        <div className="header-buttons">
-          <button onClick={() => navigate("/doctor/locums")}>My Locums</button>
-          <button onClick={() => navigate("/doctor/profile")}>Profile</button>
-          <div style={{ position: "relative" }}>
-            <button className="menu-btn" onClick={() => setShowMenu(!showMenu)}>⋮</button>
-            {showMenu && (
-              <div className="dropdown-menu">
-                <button onClick={() => { navigate("/help"); setShowMenu(false); }}>❓ Help</button>
-                <button className="logout-item" onClick={logout}>🚪 Logout</button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      </nav>
 
       {appliedCount > 0 && (
-        <div style={{ background: "#e8f5e9", border: "1px solid #a5d6a7", borderRadius: 10, padding: "12px 18px", margin: "0 0 20px", fontSize: 14, color: "#2e7d32" }}>
+        <div className="pd-notice">
           You have applied for <strong>{appliedCount}</strong> {appliedCount === 1 ? "duty" : "duties"}. We'll notify you when a hospital confirms you; confirmed duties appear in My Locums.
         </div>
       )}
@@ -203,37 +209,43 @@ function DoctorDashboard() {
         </div>
       )}
 
-      {/* Tabs */}
-      <div style={{ display: "flex", gap: 0, marginBottom: 24, borderBottom: "2px solid #eee" }}>
-        <button onClick={() => setActiveTab("locum")}
-          style={{ padding: "10px 22px", border: "none", background: "none", cursor: "pointer", fontSize: 15, fontWeight: activeTab === "locum" ? 700 : 400, color: activeTab === "locum" ? "#1e3a5f" : "#888", borderBottom: activeTab === "locum" ? "3px solid #1e3a5f" : "3px solid transparent", marginBottom: -2 }}>
-          Locum Duties
+      <div className="pd-tabs" role="tablist">
+        <button className="pd-tab" role="tab" aria-selected={activeTab === "locum"} onClick={() => setActiveTab("locum")}>
+          Locum Duties {duties.length > 0 && <span className="pd-count">{duties.length}</span>}
         </button>
-        <button onClick={() => setActiveTab("consultation")}
-          style={{ padding: "10px 22px", border: "none", background: "none", cursor: "pointer", fontSize: 15, fontWeight: activeTab === "consultation" ? 700 : 400, color: activeTab === "consultation" ? "#1e3a5f" : "#888", borderBottom: activeTab === "consultation" ? "3px solid #1e3a5f" : "3px solid transparent", marginBottom: -2 }}>
-          In-Patient Consultations
+        <button className="pd-tab" role="tab" aria-selected={activeTab === "consultation"} onClick={() => setActiveTab("consultation")}>
+          Consultations {consultations.length > 0 && <span className="pd-count">{consultations.length}</span>}
         </button>
       </div>
 
       {activeTab === "locum" && <>
-      <div className="filter-bar">
-        <div className="filter-group">
-          <label className="filter-label">📅 Filter by Date</label>
-          <input type="date" className="search-input" value={searchDate} onChange={(e) => setSearchDate(e.target.value)} />
-        </div>
-        <div className="filter-group">
-          <label className="filter-label">📍 Filter by Area</label>
-          <input type="text" className="search-input" value={searchLocation} onChange={(e) => setSearchLocation(e.target.value)} placeholder="e.g. Whitefield, Koramangala..." />
-        </div>
+      <div className="pd-filters">
+        <label className="pd-field">
+          <span className="pd-label">📅 Date</span>
+          <input type="date" className="pd-input" value={searchDate} onChange={(e) => setSearchDate(e.target.value)} />
+        </label>
+        <label className="pd-field">
+          <span className="pd-label">📍 Area</span>
+          <input type="text" className="pd-input" value={searchLocation} onChange={(e) => setSearchLocation(e.target.value)} placeholder="e.g. Whitefield" />
+        </label>
         {(searchDate || searchLocation) && (
-          <button className="clear-btn" onClick={() => { setSearchDate(""); setSearchLocation(""); }}>✕ Clear Filters</button>
+          <button className="pd-clear" onClick={() => { setSearchDate(""); setSearchLocation(""); }}>✕ Clear filters</button>
         )}
       </div>
 
-      {loading ? <p style={{ color: "#888" }}>Loading duties...</p> :
-        duties.length === 0 ? <p style={{ color: "#888" }}>No available duties matching your qualifications at the moment.</p> :
+      {loading ? <div className="pd-empty"><p>Loading duties…</p></div> :
+        duties.length === 0 ? (
+          <div className="pd-empty">
+            <div className="pd-empty-icon" aria-hidden="true">🩺</div>
+            <p className="pd-empty-title">No duties right now</p>
+            <p>New duties that match your qualifications will appear here automatically.</p>
+          </div>
+        ) :
         filteredDuties.length === 0 ? (
-          <p style={{ color: "#888" }}>No duties match your filters. <span style={{ color: "#1e3a5f", cursor: "pointer" }} onClick={() => { setSearchDate(""); setSearchLocation(""); }}>Clear filters</span></p>
+          <div className="pd-empty">
+            <p className="pd-empty-title">No duties match your filters</p>
+            <button onClick={() => { setSearchDate(""); setSearchLocation(""); }}>Clear filters</button>
+          </div>
         ) : (
           <div className="duties-grid">
             {filteredDuties.map((duty) => (
@@ -264,9 +276,15 @@ function DoctorDashboard() {
       </>}
 
       {activeTab === "consultation" && <>
-        <p className="subtitle" style={{ marginBottom: 16 }}>In-patient consultation requests matching your specialty — minimum 3 sessions per booking.</p>
-        {consultLoading ? <p style={{ color: "#888" }}>Loading consultations...</p> :
-          consultations.length === 0 ? <p style={{ color: "#888" }}>No consultation requests for your specialty at the moment.</p> : (
+        <p className="pd-tab-note">In-patient consultations for your specialty · 3 sessions per booking</p>
+        {consultLoading ? <div className="pd-empty"><p>Loading consultations…</p></div> :
+          consultations.length === 0 ? (
+            <div className="pd-empty">
+              <div className="pd-empty-icon" aria-hidden="true">🏥</div>
+              <p className="pd-empty-title">No consultation requests</p>
+              <p>Requests for your specialty will appear here automatically.</p>
+            </div>
+          ) : (
           <div className="duties-grid">
             {consultations.map((duty) => (
               <div key={duty.id} className="duty-card" style={{ borderLeft: "4px solid #1565c0" }}>
