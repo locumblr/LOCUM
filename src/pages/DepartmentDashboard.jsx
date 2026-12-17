@@ -4,6 +4,7 @@ import { supabase } from "../supabaseClient";
 import DutyApplicants from "../DutyApplicants";
 import { currentDepartment, signOutDepartment } from "../departmentSession";
 import "./HospitalDashboard.css";
+import { notifyNewDuty } from "../push";
 
 const allQualifications = [
   "MBBS (Bachelor of Medicine and Bachelor of Surgery)",
@@ -100,7 +101,7 @@ function DepartmentDashboard() {
     const grossPay = parseFloat(session.fixed_pay);
     const doctorPay = Math.round(grossPay * 0.8);
     const platformFee = Math.round(grossPay * 0.2);
-    const { error } = await supabase.from("locum_duties").insert({
+    const { data: posted, error } = await supabase.from("locum_duties").insert({
       hospital_id: session.hospital_id,
       department_id: session.id,
       posted_by_department: true,
@@ -119,20 +120,11 @@ function DepartmentDashboard() {
       booking_status: "open",
       payment_status: "unpaid",
       duty_type: showForm,
-    });
+    }).select("id").single();
     if (error) {
       alert("Error posting duty: " + error.message);
     } else {
-      for (const q of form.qualifications) {
-        await supabase.functions.invoke("send-push", {
-          body: {
-            qualification: q,
-            title: "New Locum Duty Available!",
-            body: `New duty on ${form.date}. Rs.${doctorPay.toLocaleString()}`,
-            url: showForm === "nurse" ? "/nurse/dashboard" : "/doctor/dashboard",
-          },
-        });
-      }
+      notifyNewDuty(posted.id);
       alert("Duty posted successfully!");
       setForm(emptyForm);
       setShowForm(null);

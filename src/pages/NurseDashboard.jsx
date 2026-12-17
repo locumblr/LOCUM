@@ -6,6 +6,7 @@ import {
   applyForCover, withdrawCoverApplication,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
+import PushPrompt from "../PushPrompt";
 import useAutoRefresh from "../useAutoRefresh";
 import "./NurseDashboard.css";
 
@@ -95,6 +96,8 @@ function NurseDashboard() {
           <button onClick={logout} className="logout">Logout</button>
         </div>
       </div>
+
+      <PushPrompt />
 
       {coverRequests.length > 0 && (
         <div className="cover-requests-section">

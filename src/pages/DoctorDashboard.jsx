@@ -6,6 +6,7 @@ import {
   applyForCover, withdrawCoverApplication,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
+import PushPrompt from "../PushPrompt";
 import useAutoRefresh from "../useAutoRefresh";
 import "./DoctorDashboard.css";
 import "./ProDashboard.css";
@@ -66,7 +67,6 @@ function DoctorDashboard() {
     const qualifications = allQualifications(doctor);
     setDoctorQualifications(qualifications);
     refresh(qualifications);
-    subscribeToPush(doctor.qualification, user.id);
   };
 
   // quiet: background refresh without the loading spinner.
@@ -75,22 +75,6 @@ function DoctorDashboard() {
     fetchConsultations(qualifications, quiet);
     fetchMyApplications().then(setApplications);
     fetchOpenCoverRequests().then(setCoverRequests);
-  };
-
-  const subscribeToPush = async (qualification, uid) => {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') return;
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: 'BIRe1rpvBs-8IxaS8YG9dvCm5Jk-12bP2GTtan-lRPKH7JaDQUwSCjVB9-CdCBBb66jREzWif0NW7XSk0YRVl9o'
-      });
-      await supabase.from('push_subscriptions').upsert({
-        doctor_id: uid, qualification, subscription: JSON.stringify(subscription),
-      }, { onConflict: 'doctor_id' });
-    } catch (err) { console.error('Push subscription error:', err); }
   };
 
   // Open duties only carry the area; the hospital is revealed once a booking is confirmed.
@@ -169,6 +153,8 @@ function DoctorDashboard() {
           )}
         </div>
       </nav>
+
+      <PushPrompt />
 
       {appliedCount > 0 && (
         <div className="pd-notice">

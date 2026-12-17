@@ -4,6 +4,7 @@ import { supabase } from "../supabaseClient";
 import DutyApplicants from "../DutyApplicants";
 import "./HospitalDashboard.css";
 import useAutoRefresh from "../useAutoRefresh";
+import { notifyNewDuty } from "../push";
 
 const formatDate = (dateStr) => {
   if (!dateStr) return "";
@@ -273,7 +274,7 @@ function HospitalDashboard() {
     const platformFee = Math.round(grossPay * 0.2);
     const platformRevenue = Math.round(platformFee / 1.18);
     const gstOnFee = platformFee - platformRevenue;
-    const { error } = await supabase.from("locum_duties").insert({
+    const { data: posted, error } = await supabase.from("locum_duties").insert({
       hospital_id: hospitalId,
       date: form.date, start_time: form.start_time, end_time: form.end_time,
       qualification: form.qualifications[0], qualifications: form.qualifications,
@@ -281,20 +282,11 @@ function HospitalDashboard() {
       gst_on_fee: gstOnFee, notes: form.notes,
       booked: false, completed: false, booking_status: "open", payment_status: "unpaid",
       duty_type: showForm,
-    });
+    }).select("id").single();
     if (error) {
       alert("Error posting duty: " + error.message);
     } else {
-      for (const q of form.qualifications) {
-        await supabase.functions.invoke("send-push", {
-          body: {
-            qualification: q,
-            title: "New Locum Duty Available!",
-            body: `New duty on ${formatDate(form.date)}. Rs.${grossPay.toLocaleString()}`,
-            url: showForm === "nurse" ? "/nurse/dashboard" : "/doctor/dashboard",
-          },
-        });
-      }
+      notifyNewDuty(posted.id);
       alert("Duty posted successfully!");
       setForm(emptyForm); setShowForm(null);
       fetchDuties(hospitalId);
@@ -312,7 +304,7 @@ function HospitalDashboard() {
     const grossPay = perConsultPay * 3;
     const platformFee = Math.round(grossPay * 0.2);
     const { start_time, end_time } = SLOT_TIMES[consultForm.slot];
-    const { error } = await supabase.from("locum_duties").insert({
+    const { data: posted, error } = await supabase.from("locum_duties").insert({
       hospital_id: hospitalId,
       duty_type: "consultation",
       qualification: consultForm.qualification,
@@ -324,18 +316,11 @@ function HospitalDashboard() {
       platform_fee: platformFee,
       notes: consultForm.notes,
       booked: false, completed: false, booking_status: "open", payment_status: "unpaid",
-    });
+    }).select("id").single();
     if (error) {
       alert("Error posting consultation: " + error.message);
     } else {
-      await supabase.functions.invoke("send-push", {
-        body: {
-          qualification: consultForm.qualification,
-          title: "New Consultation Request!",
-          body: `In-patient ${consultForm.qualification} consultation on ${formatDate(consultForm.date)}. Rs.${grossPay.toLocaleString()} (3 sessions)`,
-          url: "/doctor/dashboard",
-        },
-      });
+      notifyNewDuty(posted.id);
       alert("Consultation posted successfully!");
       setConsultForm(emptyConsultForm);
       setShowConsultForm(false);
@@ -352,7 +337,7 @@ function HospitalDashboard() {
     setSubmittingTech(true);
     const grossPay = parseFloat(techForm.pay);
     const platformFee = Math.round(grossPay * 0.2);
-    const { error } = await supabase.from("locum_duties").insert({
+    const { data: posted, error } = await supabase.from("locum_duties").insert({
       hospital_id: hospitalId,
       duty_type: "technician",
       qualification: selectedTechCategory,
@@ -363,18 +348,11 @@ function HospitalDashboard() {
       pay: grossPay, gross_pay: grossPay, platform_fee: platformFee,
       notes: techForm.notes,
       booked: false, completed: false, booking_status: "open", payment_status: "unpaid",
-    });
+    }).select("id").single();
     if (error) {
       alert("Error posting duty: " + error.message);
     } else {
-      await supabase.functions.invoke("send-push", {
-        body: {
-          qualification: selectedTechCategory,
-          title: "New Technician Duty Available!",
-          body: `${selectedTechCategory} duty on ${formatDate(techForm.date)}. Rs.${grossPay.toLocaleString()}`,
-          url: "/technician/dashboard",
-        },
-      });
+      notifyNewDuty(posted.id);
       alert("Technician duty posted!");
       setTechForm(emptyForm);
       setSelectedTechCategory("");
