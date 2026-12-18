@@ -4,6 +4,7 @@ import { supabase } from "../supabaseClient";
 import DutyApplicants from "../DutyApplicants";
 import { currentDepartment, signOutDepartment } from "../departmentSession";
 import "./HospitalDashboard.css";
+import QualificationPicker from "../QualificationPicker";
 import { notifyNewDuty } from "../push";
 
 const allQualifications = [
@@ -52,7 +53,6 @@ function DepartmentDashboard() {
   const [showForm, setShowForm] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [showQualDropdown, setShowQualDropdown] = useState(false);
   const [activeTab, setActiveTab] = useState("active");
   const [reviewingDuty, setReviewingDuty] = useState(null);
   const [reviewStatus, setReviewStatus] = useState("");
@@ -81,14 +81,6 @@ function DepartmentDashboard() {
     setLoading(false);
   };
 
-  const toggleQualification = (q) => {
-    const current = form.qualifications;
-    if (current.includes(q)) {
-      setForm({ ...form, qualifications: current.filter(x => x !== q) });
-    } else {
-      setForm({ ...form, qualifications: [...current, q] });
-    }
-  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -128,7 +120,6 @@ function DepartmentDashboard() {
       alert("Duty posted successfully!");
       setForm(emptyForm);
       setShowForm(null);
-      setShowQualDropdown(false);
       fetchDuties(session);
     }
     setSubmitting(false);
@@ -228,31 +219,12 @@ function DepartmentDashboard() {
                 ⚠️ <strong>PCPNDT Notice:</strong> Select "with PCPNDT Certification" if this duty involves ultrasound examinations.
               </div>
             )}
-            <div className="qual-dropdown-container">
-              <div className="qual-dropdown-trigger" onClick={() => setShowQualDropdown(!showQualDropdown)}>
-                {form.qualifications.length === 0 ? "Select qualifications..." :
-                  form.qualifications.length === 1 ? form.qualifications[0] :
-                  `${form.qualifications.length} qualifications selected`}
-                <span style={{ float: "right" }}>{showQualDropdown ? "▲" : "▼"}</span>
-              </div>
-              {showQualDropdown && (
-                <div className="qual-dropdown-list">
-                  {(showForm === "nurse" ? nursingQualifications : allQualifications).map((q) => (
-                    <label key={q} className={`qual-option ${form.qualifications.includes(q) ? "selected" : ""}`}>
-                      <input type="checkbox" checked={form.qualifications.includes(q)} onChange={() => toggleQualification(q)} />
-                      <span>{q}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-            {form.qualifications.length > 0 && (
-              <div className="selected-quals">
-                {form.qualifications.map(q => (
-                  <span key={q} className="qual-tag">{q}<button type="button" onClick={() => toggleQualification(q)}>×</button></span>
-                ))}
-              </div>
-            )}
+            <QualificationPicker
+              qualifications={showForm === "nurse" ? nursingQualifications : allQualifications}
+              selected={form.qualifications}
+              onAdd={(q) => setForm({ ...form, qualifications: [...form.qualifications, q] })}
+              onRemove={(q) => setForm({ ...form, qualifications: form.qualifications.filter(x => x !== q) })}
+            />
           </div>
           <div className="form-group">
             <label>Additional Notes (optional)</label>
