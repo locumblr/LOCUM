@@ -4,10 +4,10 @@ import autoTable from "jspdf-autotable";
 import logoUrl from "./assets/aktech-logo.jpg";
 
 export const SELLER = {
-  name: "AK Tech",
+  name: "A K Tech",
   brand: "LOCUM · bookmylocum.com",
   gstin: "29AYJPJ3605R2ZR",
-  address: "Bengaluru, Karnataka, India",
+  address: ["15, 2nd Cross Road, Rustam Bagh", "Bengaluru 560017, Karnataka"],
   stateCode: "29",
   email: "locum.blr@gmail.com",
 };
@@ -95,7 +95,7 @@ export async function downloadTaxInvoice(inv) {
   doc.text(SELLER.name, 14, 67);
   doc.text(doc.splitTextToSize(inv.buyer_name, W / 2 - 18), col2, 67);
   doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
-  const left = [SELLER.brand, SELLER.address, `GSTIN: ${SELLER.gstin}`, `State: ${stateLabel(SELLER.stateCode)}`, SELLER.email];
+  const left = [SELLER.brand, ...SELLER.address, `GSTIN: ${SELLER.gstin}`, `State: ${stateLabel(SELLER.stateCode)}`, SELLER.email];
   left.forEach((t, i) => doc.text(t, 14, 73 + i * 5));
   const addr = inv.buyer_address ? doc.splitTextToSize(inv.buyer_address, W / 2 - 18).slice(0, 3) : [];
   const right = [...addr, `GSTIN: ${inv.buyer_gstin || "Unregistered"}`, `Place of supply: ${stateLabel(inv.place_of_supply)}`];
@@ -103,7 +103,7 @@ export async function downloadTaxInvoice(inv) {
 
   const intra = inv.igst_paise === 0;
   autoTable(doc, {
-    startY: 102,
+    startY: 106,
     head: [["#", "Description", "SAC", "Taxable value"]],
     body: [["1", inv.description, inv.sac, rupees(inv.taxable_paise)]],
     theme: "grid",
