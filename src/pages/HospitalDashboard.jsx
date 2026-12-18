@@ -216,6 +216,8 @@ function HospitalDashboard() {
   const [techForm, setTechForm] = useState(emptyForm);
   const [submittingTech, setSubmittingTech] = useState(false);
   const [selectedTechCategory, setSelectedTechCategory] = useState("");
+  const [departments, setDepartments] = useState([]);
+  const [postDept, setPostDept] = useState("");
 
   useEffect(() => { fetchHospitalData(); }, []);
   // New applicants and notifications appear without a reload.
@@ -230,6 +232,8 @@ function HospitalDashboard() {
       await supabase.auth.signOut(); navigate("/login"); return;
     }
     setHospitalName(data.hospital_name);
+    const { data: depts } = await supabase.from("hospital_departments").select("id, department_name").eq("hospital_id", user.id).order("department_name");
+    setDepartments(depts || []);
     setHospitalEmail(data.email);
     fetchDuties(user.id);
     fetchNotifications(user.id);
@@ -277,6 +281,7 @@ function HospitalDashboard() {
     const gstOnFee = platformFee - platformRevenue;
     const { data: posted, error } = await supabase.from("locum_duties").insert({
       hospital_id: hospitalId,
+      department_id: postDept || null,
       date: form.date, start_time: form.start_time, end_time: form.end_time,
       qualification: form.qualifications[0], qualifications: form.qualifications,
       pay: grossPay, gross_pay: grossPay, platform_fee: platformFee,
@@ -307,6 +312,7 @@ function HospitalDashboard() {
     const { start_time, end_time } = SLOT_TIMES[consultForm.slot];
     const { data: posted, error } = await supabase.from("locum_duties").insert({
       hospital_id: hospitalId,
+      department_id: postDept || null,
       duty_type: "consultation",
       qualification: consultForm.qualification,
       qualifications: [consultForm.qualification],
@@ -340,6 +346,7 @@ function HospitalDashboard() {
     const platformFee = Math.round(grossPay * 0.2);
     const { data: posted, error } = await supabase.from("locum_duties").insert({
       hospital_id: hospitalId,
+      department_id: postDept || null,
       duty_type: "technician",
       qualification: selectedTechCategory,
       qualifications: [selectedTechCategory],
@@ -489,6 +496,17 @@ function HospitalDashboard() {
             )}
           </div>
 
+          {departments.length > 0 && (
+            <div style={fieldStyle}>
+              <label style={labelStyle}>Department</label>
+              <select value={postDept} onChange={(e) => setPostDept(e.target.value)} style={inputStyle}>
+                <option value="">Whole hospital (no department)</option>
+                {departments.map(d => <option key={d.id} value={d.id}>{d.department_name}</option>)}
+              </select>
+              <p style={{ fontSize: 12, color: "#888", margin: "4px 0 0" }}>The chosen department can see and manage this duty from its own login.</p>
+            </div>
+          )}
+
           <div style={fieldStyle}>
             <label style={labelStyle}>Additional Notes (optional)</label>
             <textarea name="notes" placeholder="e.g. Patient has lupus nephritis, admitted for 5 days..." value={consultForm.notes} onChange={handleConsult} rows={3} style={inputStyle} />
@@ -552,6 +570,17 @@ function HospitalDashboard() {
               </div>
             )}
           </div>
+
+          {departments.length > 0 && (
+            <div style={fieldStyle}>
+              <label style={labelStyle}>Department</label>
+              <select value={postDept} onChange={(e) => setPostDept(e.target.value)} style={inputStyle}>
+                <option value="">Whole hospital (no department)</option>
+                {departments.map(d => <option key={d.id} value={d.id}>{d.department_name}</option>)}
+              </select>
+              <p style={{ fontSize: 12, color: "#888", margin: "4px 0 0" }}>The chosen department can see and manage this duty from its own login.</p>
+            </div>
+          )}
 
           <div style={fieldStyle}>
             <label style={labelStyle}>Additional Notes (optional)</label>
@@ -639,6 +668,17 @@ function HospitalDashboard() {
             )}
           </div>
 
+          {departments.length > 0 && (
+            <div style={fieldStyle}>
+              <label style={labelStyle}>Department</label>
+              <select value={postDept} onChange={(e) => setPostDept(e.target.value)} style={inputStyle}>
+                <option value="">Whole hospital (no department)</option>
+                {departments.map(d => <option key={d.id} value={d.id}>{d.department_name}</option>)}
+              </select>
+              <p style={{ fontSize: 12, color: "#888", margin: "4px 0 0" }}>The chosen department can see and manage this duty from its own login.</p>
+            </div>
+          )}
+
           <div style={fieldStyle}>
             <label style={labelStyle}>Additional Notes (optional)</label>
             <textarea name="notes" placeholder="Any special requirements..." onChange={handle} value={form.notes} rows={3} style={inputStyle} />
@@ -672,6 +712,9 @@ function HospitalDashboard() {
                 <div>
                   <p style={{ color: "#555", fontSize: 14, marginBottom: 6 }}>📅 {formatDate(duty.date)}</p>
                   <p style={{ color: "#555", fontSize: 14, marginBottom: 6 }}>🕐 {duty.start_time} - {duty.end_time}</p>
+                  {duty.department_id && departments.find(d => d.id === duty.department_id) && (
+                    <p style={{ color: "#555", fontSize: 14, marginBottom: 6 }}>🏷️ {departments.find(d => d.id === duty.department_id).department_name}</p>
+                  )}
                   {duty.duty_type === "nurse" && (
                     <span style={{ background: "#f3e5f5", color: "#6a0dad", padding: "2px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600 }}>Nurse Duty</span>
                   )}
