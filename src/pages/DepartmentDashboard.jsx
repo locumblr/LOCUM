@@ -246,7 +246,7 @@ function DepartmentDashboard() {
       </div>
 
       {loading ? <p style={{ color: "#888" }}>Loading...</p> : (
-        <div className="duties-grid">
+        <div className="duties-grid" style={{ gridTemplateColumns: "1fr", maxWidth: 900, margin: "0 auto" }}>
           {(activeTab === "active" ? activeDuties : completedDuties).length === 0 ? (
             <p className="empty-msg">No {activeTab} duties.</p>
           ) : (
@@ -258,7 +258,7 @@ function DepartmentDashboard() {
                     <h3>{duty.qualifications?.length > 1 ? `${duty.qualifications.length} Qualifications` : duty.qualification}</h3>
                   </div>
                   <div className="duty-details">
-                    <p>📅 {duty.date}</p>
+                    <p>📅 {new Date(duty.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "long", year: "numeric" })}</p>
                     <p>🕐 {duty.start_time} - {duty.end_time}</p>
                     {duty.notes && <p>📝 {duty.notes}</p>}
                   </div>
