@@ -175,6 +175,8 @@ function HospitalDashboard() {
   const [departments, setDepartments] = useState([]);
   const [postDept, setPostDept] = useState("");
   const [deptFilter, setDeptFilter] = useState("all");
+  const [bannerMin, setBannerMin] = useState(false);
+  const [flashId, setFlashId] = useState(null);
 
   useEffect(() => { fetchHospitalData(); }, []);
   // New applicants and notifications appear without a reload.
@@ -336,8 +338,74 @@ function HospitalDashboard() {
     return <span className="status-badge status-open">Open</span>;
   };
 
+  // Duties that cannot move forward until the main account acts.
+  const dutyStart = (d) => new Date(`${d.date}T${(d.start_time || "00:00").slice(0, 5)}:00+05:30`);
+  const now = new Date();
+  const needsPay = duties
+    .filter(d => d.booking_status === "open" && overview[d.id]?.applicants > 0 && !overview[d.id]?.paid && dutyStart(d) > now)
+    .sort((a, b) => dutyStart(a) - dutyStart(b));
+  const needsSelect = duties
+    .filter(d => d.booking_status === "open" && overview[d.id]?.paid && overview[d.id]?.outcome === "pending")
+    .sort((a, b) => dutyStart(a) - dutyStart(b));
+  const feeDue = needsPay.reduce((t, d) => t + (Number(d.platform_fee) || 0), 0);
+  const deptName = (d) => departments.find(x => x.id === d.department_id)?.department_name;
+  const jumpTo = (d) => {
+    setDeptFilter("all");
+    setFlashId(d.id);
+    setTimeout(() => document.getElementById(`duty-${d.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    setTimeout(() => setFlashId(null), 3000);
+  };
+  const actionCount = needsPay.length + needsSelect.length;
+
   return (
-    <div style={{ maxWidth: 900, margin: "0 auto", padding: "20px 16px 60px" }}>
+    <div style={{ maxWidth: 900, margin: "0 auto", padding: `20px 16px ${actionCount ? 200 : 60}px` }}>
+      <style>{`
+        @keyframes lc-pulse { 0%,100% { box-shadow: 0 10px 30px rgba(192,57,43,.35); } 50% { box-shadow: 0 10px 40px rgba(192,57,43,.65); } }
+        @keyframes lc-flash { 0%,100% { outline-color: transparent; } 50% { outline-color: #e67e22; } }
+      `}</style>
+
+      {actionCount > 0 && (bannerMin ? (
+        <button onClick={() => setBannerMin(false)} style={{
+          position: "fixed", right: 16, bottom: 16, zIndex: 1000, padding: "12px 18px", borderRadius: 30, border: "none",
+          background: "#c0392b", color: "white", fontWeight: 700, fontSize: 15, cursor: "pointer", animation: "lc-pulse 2s infinite",
+        }}>⚠️ {actionCount} duty{actionCount > 1 ? " needs" : " needs"} action</button>
+      ) : (
+        <div role="alert" style={{
+          position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 16, zIndex: 1000,
+          width: "min(860px, calc(100% - 24px))", boxSizing: "border-box", background: "#fff", borderRadius: 16,
+          border: "2px solid #c0392b", padding: "14px 16px", animation: "lc-pulse 2s infinite", maxHeight: "45vh", overflowY: "auto",
+        }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+            <div>
+              <div style={{ color: "#c0392b", fontWeight: 800, fontSize: 17 }}>
+                ⚠️ {needsPay.length > 0
+                  ? `${needsPay.length} dut${needsPay.length > 1 ? "ies are" : "y is"} waiting for payment — Rs.${feeDue.toLocaleString("en-IN")} due`
+                  : `${needsSelect.length} paid dut${needsSelect.length > 1 ? "ies need" : "y needs"} an applicant selected`}
+              </div>
+              <div style={{ color: "#555", fontSize: 13, marginTop: 2 }}>
+                Professionals have applied, but nothing moves forward until the main account {needsPay.length > 0 ? "pays the platform fee" : "selects an applicant"}. Departments cannot pay.
+              </div>
+            </div>
+            <button onClick={() => setBannerMin(true)} title="Minimise" style={{ background: "none", border: "none", fontSize: 20, color: "#888", cursor: "pointer", lineHeight: 1 }}>–</button>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
+            {[...needsPay.map(d => [d, "pay"]), ...needsSelect.map(d => [d, "select"])].map(([d, kind]) => (
+              <div key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, background: kind === "pay" ? "#fdecea" : "#fff4e5", borderRadius: 10, padding: "8px 12px", flexWrap: "wrap" }}>
+                <div style={{ fontSize: 14, color: "#1e3a5f" }}>
+                  <strong>{d.qualification}</strong>{deptName(d) ? ` · ${deptName(d)}` : ""} · {formatDate(d.date)}, {d.start_time}
+                  <span style={{ color: "#777" }}> · {overview[d.id]?.applicants} applied</span>
+                  {kind === "select" && overview[d.id]?.decision_deadline && (
+                    <span style={{ color: "#c0392b" }}> · select by {new Date(overview[d.id].decision_deadline).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                  )}
+                </div>
+                <button onClick={() => jumpTo(d)} style={{ padding: "7px 14px", borderRadius: 8, border: "none", background: kind === "pay" ? "#c0392b" : "#e67e22", color: "white", fontWeight: 700, cursor: "pointer", fontSize: 13, whiteSpace: "nowrap" }}>
+                  {kind === "pay" ? `Pay Rs.${Number(d.platform_fee || 0).toLocaleString("en-IN")} →` : "Select applicant →"}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
 
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28, paddingTop: 16, flexWrap: "wrap", gap: 16 }}>
@@ -671,7 +739,7 @@ function HospitalDashboard() {
             const isConfirmed = duty.booking_status === "confirmed";
             const isExpired = duty.booking_status === "expired";
             return (
-              <div key={duty.id} style={{ background: "white", borderRadius: 12, padding: 18, boxShadow: "0 2px 10px rgba(0,0,0,0.07)", opacity: isExpired ? 0.6 : 1, borderLeft: isConfirmed ? "4px solid #27ae60" : overview[duty.id]?.applicants ? "4px solid #f39c12" : "none" }}>
+              <div key={duty.id} id={`duty-${duty.id}`} style={{ outline: flashId === duty.id ? "3px solid #e67e22" : "3px solid transparent", animation: flashId === duty.id ? "lc-flash 0.8s 3" : "none", background: "white", borderRadius: 12, padding: 18, boxShadow: "0 2px 10px rgba(0,0,0,0.07)", opacity: isExpired ? 0.6 : 1, borderLeft: isConfirmed ? "4px solid #27ae60" : overview[duty.id]?.applicants ? "4px solid #f39c12" : "none" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12, gap: 10 }}>
                   <h3 style={{ color: "#1e3a5f", fontSize: 15, fontWeight: 600, flex: 1, lineHeight: 1.4, margin: 0 }}>
                     {duty.qualifications && duty.qualifications.length > 1 ? `${duty.qualifications.length} Qualifications` : duty.qualification}
