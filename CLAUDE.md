@@ -21,7 +21,7 @@
 - If hospital doesn't pay in 4 hours → duty auto-expires, both parties notified
 - Hospital name + full details revealed to doctor **only after payment confirmed**
 - Neither party can cancel after doctor accepts
-- Payment method: bank transfer or UPI (no Razorpay yet — deferred pending GST)
+- Payment method: Razorpay (live run in progress Dec 2026); AK Tech is GST registered
 
 ---
 
@@ -90,10 +90,11 @@ src/pages/
 ---
 
 ## Pending Items
-- [ ] GST registration (before first hospital goes live)
+- [x] GST registration (done)
+- [ ] Show AK Tech GSTIN on fee receipts / invoices (tax invoice requirement)
 - [ ] Bank details + UPI QR to add to invoices once current account opened
 - [ ] www CNAME still showing invalid in Vercel (GoDaddy conflict)
-- [ ] Razorpay integration (deferred to post-GST)
+- [x] Razorpay integration (built; live test Dec 2026)
 - [ ] Play Store / App Store via Capacitor (future)
 - [ ] Trademark registration (future)
 

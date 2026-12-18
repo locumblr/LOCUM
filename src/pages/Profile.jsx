@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { downloadTaxInvoice, rupees, GST_STATES, GSTIN_PATTERN } from "../taxInvoice";
 import "./Profile.css";
 import "./ProProfile.css";
 
@@ -99,6 +100,7 @@ function Profile() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [pendingInvoice, setPendingInvoice] = useState(null);
   const [paidInvoices, setPaidInvoices] = useState([]);
+  const [taxInvoices, setTaxInvoices] = useState([]);
   const [markingPaid, setMarkingPaid] = useState(false);
   const [hospitalName, setHospitalName] = useState("");
   const [userId, setUserId] = useState(null);
@@ -168,6 +170,8 @@ function Profile() {
           address: data.address || "",
           registrationNumber: data.registration_number || "",
           contactPerson: data.contact_person || "",
+          gstin: data.gstin || "",
+          billingState: data.billing_state_code || "29",
         });
       }
       fetchInvoices(user.id);
@@ -186,6 +190,10 @@ function Profile() {
       .from("monthly_invoices").select("*").eq("hospital_id", uid)
       .eq("status", "paid").order("paid_at", { ascending: false });
     setPaidInvoices(paid || []);
+    const { data: tax } = await supabase
+      .from("tax_invoices").select("*").eq("hospital_id", uid)
+      .order("issued_at", { ascending: false });
+    setTaxInvoices(tax || []);
   };
 
   const fetchDepartments = async () => {
@@ -389,7 +397,12 @@ function Profile() {
       const { error } = await supabase.from(table).update({ first_name: personal.firstName, last_name: personal.lastName, phone: personal.phone }).eq("id", user.id);
       if (error) { alert("Error: " + error.message); return; }
     } else {
-      const { error } = await supabase.from("hospitals").update({ hospital_name: personal.hospitalName, phone: personal.phone, address: personal.address, contact_person: personal.contactPerson }).eq("id", user.id);
+      const gstin = (personal.gstin || "").trim().toUpperCase();
+      if (gstin && !GSTIN_PATTERN.test(gstin)) { alert("Please enter a valid 15-character GSTIN, or leave it blank."); return; }
+      const { error } = await supabase.from("hospitals").update({
+        hospital_name: personal.hospitalName, phone: personal.phone, address: personal.address, contact_person: personal.contactPerson,
+        gstin: gstin || null, billing_state_code: gstin ? gstin.slice(0, 2) : personal.billingState,
+      }).eq("id", user.id);
       if (error) { alert("Error: " + error.message); return; }
     }
     alert("Details updated successfully!");
@@ -572,6 +585,21 @@ function Profile() {
                 <label>Contact Person</label>
                 <input value={personal.contactPerson} onChange={(e) => setPersonal({ ...personal, contactPerson: e.target.value })} />
               </div>
+              <div className="form-group">
+                <label>GSTIN (optional, for GST invoices)</label>
+                <input value={personal.gstin || ""} maxLength={15} placeholder="e.g. 29ABCDE1234F1Z5"
+                  onChange={(e) => setPersonal({ ...personal, gstin: e.target.value.toUpperCase() })} />
+              </div>
+              <div className="form-group">
+                <label>Billing State</label>
+                <select value={personal.gstin && personal.gstin.length >= 2 ? personal.gstin.slice(0, 2) : (personal.billingState || "29")}
+                  disabled={!!(personal.gstin && personal.gstin.length >= 2)}
+                  onChange={(e) => setPersonal({ ...personal, billingState: e.target.value })}>
+                  {Object.entries(GST_STATES).sort((a, b) => a[1].localeCompare(b[1])).map(([code, name]) => (
+                    <option key={code} value={code}>{name}</option>
+                  ))}
+                </select>
+              </div>
             </>
           )}
           <button type="submit" className="save-btn">Save Changes</button>
@@ -683,6 +711,34 @@ function Profile() {
       {/* ── PAYMENTS ── */}
       {activeTab === "payments" && role === "hospital" && (
         <div className="history-section">
+          <h3 style={{ color: "#1e3a5f", marginBottom: 6 }}>🧾 GST Tax Invoices</h3>
+          <p style={{ color: "#777", fontSize: 13, margin: "0 0 16px" }}>
+            A tax invoice is issued for every platform fee you pay, and a credit note for every refund. Add your GSTIN under Personal to have it printed on new invoices.
+          </p>
+          {taxInvoices.length === 0 ? (
+            <p style={{ color: "#888", fontSize: 14, marginBottom: 24 }}>No invoices yet.</p>
+          ) : taxInvoices.map(inv => (
+            <div key={inv.id} style={{ background: "white", borderRadius: 12, padding: 16, boxShadow: "0 2px 8px rgba(0,0,0,0.06)", marginBottom: 12, borderLeft: `4px solid ${inv.kind === "credit_note" ? "#e67e22" : "#1e3a5f"}` }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+                <div>
+                  <p style={{ fontWeight: 600, color: "#1e3a5f", fontSize: 15, margin: 0 }}>
+                    {inv.kind === "credit_note" ? "Credit note" : "Invoice"} {inv.invoice_no}
+                  </p>
+                  <p style={{ color: "#888", fontSize: 13, margin: "4px 0 0" }}>
+                    {new Date(inv.issued_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} · {inv.description}
+                  </p>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <p style={{ fontWeight: 700, color: inv.kind === "credit_note" ? "#e67e22" : "#2e7d32", fontSize: 17, margin: 0 }}>
+                    {inv.kind === "credit_note" ? "− " : ""}{rupees(inv.total_paise)}
+                  </p>
+                  <button onClick={() => downloadTaxInvoice(inv)} style={{ padding: "6px 14px", background: "#e3f2fd", color: "#1565c0", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 13 }}>
+                    📄 PDF
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
           {pendingInvoice ? (
             <div style={{ background: pendingInvoice.weeks_overdue > 0 ? "#fce4ec" : "#fff8e1", border: `2px solid ${pendingInvoice.weeks_overdue > 0 ? "#e74c3c" : "#ff9800"}`, borderRadius: 12, padding: 24, marginBottom: 24 }}>
               <h3 style={{ color: pendingInvoice.weeks_overdue > 0 ? "#c62828" : "#e65100", marginBottom: 8 }}>
@@ -717,12 +773,7 @@ function Profile() {
                 </button>
               </div>
             </div>
-          ) : (
-            <div style={{ background: "#e8f5e9", borderRadius: 12, padding: 24, marginBottom: 24, textAlign: "center" }}>
-              <p style={{ color: "#2e7d32", fontSize: 16, fontWeight: 600 }}>✅ No outstanding invoices!</p>
-              <p style={{ color: "#555", fontSize: 14, marginTop: 4 }}>All payments are up to date.</p>
-            </div>
-          )}
+          ) : null}
           {paidInvoices.length > 0 && (
             <>
               <h3 style={{ color: "#1e3a5f", marginBottom: 16 }}>✅ Payment History</h3>
