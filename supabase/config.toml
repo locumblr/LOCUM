@@ -24,3 +24,7 @@ entrypoint = "./functions/send-push/index.ts"
 # Razorpay calls this directly with a signed request, not a LOCUM login.
 [functions.razorpay-webhook]
 verify_jwt = false
+
+[functions.notify-selection]
+enabled = true
+verify_jwt = true

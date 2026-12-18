@@ -143,6 +143,9 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
     const { error } = await supabase.rpc("select_applicant", { p_application_id: a.application_id });
     setBusy(false);
     if (error) { alert(error.message); return; }
+    // Push + email to the selected professional (the in-app notice is written by the database).
+    supabase.functions.invoke("notify-selection", { body: { application_id: a.application_id } })
+      .catch((e) => console.error("notify-selection", e));
     onChange();
   };
 

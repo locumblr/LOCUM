@@ -6,6 +6,7 @@ import {
   applyForCover, withdrawCoverApplication,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
+import ProNotifications from "../ProNotifications";
 import PushPrompt from "../PushPrompt";
 import useAutoRefresh from "../useAutoRefresh";
 import "./DoctorDashboard.css";
@@ -154,6 +155,7 @@ function DoctorDashboard() {
         </div>
       </nav>
 
+      <ProNotifications locumsPath="/doctor/locums" />
       <PushPrompt />
 
       {appliedCount > 0 && (

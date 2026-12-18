@@ -6,6 +6,7 @@ import {
   applyForCover, withdrawCoverApplication,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
+import ProNotifications from "../ProNotifications";
 import PushPrompt from "../PushPrompt";
 import useAutoRefresh from "../useAutoRefresh";
 import "./NurseDashboard.css";
@@ -94,6 +95,7 @@ function TechnicianDashboard() {
         </div>
       </div>
 
+      <ProNotifications locumsPath="/technician/locums" />
       <PushPrompt />
 
       {coverRequests.length > 0 && (
