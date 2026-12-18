@@ -218,6 +218,7 @@ function HospitalDashboard() {
   const [selectedTechCategory, setSelectedTechCategory] = useState("");
   const [departments, setDepartments] = useState([]);
   const [postDept, setPostDept] = useState("");
+  const [deptFilter, setDeptFilter] = useState("all");
 
   useEffect(() => { fetchHospitalData(); }, []);
   // New applicants and notifications appear without a reload.
@@ -693,10 +694,24 @@ function HospitalDashboard() {
 
       {/* Posted Duties */}
       <h2 style={{ color: "#1e3a5f", fontSize: 22, fontWeight: 700, marginBottom: 16 }}>Posted Duties</h2>
+      {departments.length > 0 && (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+          {[["all", "All"], ["none", "Whole hospital"], ...departments.map(d => [d.id, d.department_name])].map(([key, label]) => {
+            const count = key === "all" ? duties.length : duties.filter(d => (key === "none" ? !d.department_id : d.department_id === key)).length;
+            const on = deptFilter === key;
+            return (
+              <button key={key} onClick={() => setDeptFilter(key)} style={{
+                padding: "6px 14px", borderRadius: 20, fontSize: 13, fontWeight: 600, cursor: "pointer",
+                border: on ? "1px solid #1e3a5f" : "1px solid #d0d7e2", background: on ? "#1e3a5f" : "white", color: on ? "white" : "#1e3a5f",
+              }}>{label} ({count})</button>
+            );
+          })}
+        </div>
+      )}
       {loading ? <p style={{ color: "#888" }}>Loading...</p> :
         duties.length === 0 ? <p style={{ color: "#888", textAlign: "center", padding: "40px 20px" }}>No duties posted yet.</p> : (
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 16 }}>
-          {duties.map((duty) => {
+          {duties.filter(d => deptFilter === "all" || (deptFilter === "none" ? !d.department_id : d.department_id === deptFilter)).map((duty) => {
             const isConfirmed = duty.booking_status === "confirmed";
             const isExpired = duty.booking_status === "expired";
             return (
@@ -713,7 +728,7 @@ function HospitalDashboard() {
                   <p style={{ color: "#555", fontSize: 14, marginBottom: 6 }}>📅 {formatDate(duty.date)}</p>
                   <p style={{ color: "#555", fontSize: 14, marginBottom: 6 }}>🕐 {duty.start_time} - {duty.end_time}</p>
                   {duty.department_id && departments.find(d => d.id === duty.department_id) && (
-                    <p style={{ color: "#555", fontSize: 14, marginBottom: 6 }}>🏷️ {departments.find(d => d.id === duty.department_id).department_name}</p>
+                    <p style={{ color: "#555", fontSize: 14, marginBottom: 6 }}>🏷️ {departments.find(d => d.id === duty.department_id).department_name}{duty.posted_by_department ? " · posted by department" : ""}</p>
                   )}
                   {duty.duty_type === "nurse" && (
                     <span style={{ background: "#f3e5f5", color: "#6a0dad", padding: "2px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600 }}>Nurse Duty</span>
