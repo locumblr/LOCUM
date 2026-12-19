@@ -136,7 +136,7 @@ function HospitalLocums() {
           )}
         </div>
       ) : (
-        <div className="duties-grid">
+        <div className="duties-grid" style={{ gridTemplateColumns: "1fr" }}>
           {displayDuties.map((duty) => {
             const isNurse = duty.duty_type === "nurse";
             return (
@@ -146,7 +146,7 @@ function HospitalLocums() {
                   <span className="pay">Rs.{(duty.gross_pay || duty.pay || 0).toLocaleString()}</span>
                 </div>
                 <div className="duty-details">
-                  <p>📅 {duty.date}</p>
+                  <p>📅 {new Date(duty.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "long", year: "numeric" })}</p>
                   <p>🕐 {duty.start_time} - {duty.end_time}</p>
                   {duty.qualifications && duty.qualifications.length > 1 && (
                     <div style={{ marginTop: 6 }}>
