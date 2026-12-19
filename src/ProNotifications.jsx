@@ -33,7 +33,7 @@ export default function ProNotifications({ locumsPath }) {
   };
 
   const unread = items.filter(n => !n.read);
-  const confirmations = unread.filter(n => (n.title || "").includes("Duty confirmed"));
+  const confirmations = unread.filter(n => /Duty confirmed|Last-minute duty request|Cover needed/.test(n.title || ""));
 
   return (
     <div style={{ margin: "0 0 20px" }}>
@@ -43,12 +43,12 @@ export default function ProNotifications({ locumsPath }) {
           display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap",
         }}>
           <div style={{ color: "#1b5e20", fontSize: 14, lineHeight: 1.5 }}>
-            <div style={{ fontWeight: 800, fontSize: 16 }}>✅ You've been confirmed for a duty</div>
+            <div style={{ fontWeight: 800, fontSize: 16 }}>{n.title}</div>
             {n.message}
           </div>
-          <button onClick={() => { markRead([n.id]); navigate(locumsPath); }} style={{
+          <button onClick={() => { markRead([n.id]); if (/Cover/.test(n.title)) window.scrollTo({ top: 0, behavior: "smooth" }); else navigate(locumsPath); }} style={{
             padding: "10px 16px", borderRadius: 10, border: "none", background: "#27ae60", color: "white", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
-          }}>View hospital details →</button>
+          }}>{/Last-minute/.test(n.title) ? "Accept or decline →" : /Cover/.test(n.title) ? "See cover request →" : "View hospital details →"}</button>
         </div>
       ))}
 

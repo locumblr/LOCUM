@@ -28,3 +28,7 @@ verify_jwt = false
 [functions.notify-selection]
 enabled = true
 verify_jwt = true
+
+[functions.notify-cover]
+enabled = true
+verify_jwt = true

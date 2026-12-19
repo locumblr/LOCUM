@@ -53,7 +53,8 @@ serve(async (req) => {
 
     const { data: myHospital } = await asUser.rpc("my_hospital_id");
     if (!myHospital || myHospital !== duty.hospital_id) return json({ error: "Not your duty" }, 403);
-    if (app.status !== "selected") return json({ skipped: "not selected" });
+    if (app.status !== "selected" && app.status !== "offered") return json({ skipped: "not selected" });
+    const offer = app.status === "offered";
     if (Date.now() - new Date(app.updated_at).getTime() > 15 * 60 * 1000) return json({ skipped: "too late" });
 
     const { data: hospital } = await service.from("hospitals")
@@ -69,7 +70,7 @@ serve(async (req) => {
       webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
       const { data: subs } = await service.from("web_push_subscriptions").select("endpoint, subscription").eq("user_id", app.provider_id);
       const payload = JSON.stringify({
-        title: "✅ You're confirmed for a duty",
+        title: offer ? "⏰ Last-minute duty request — accept or decline" : "✅ You're confirmed for a duty",
         body: `${duty.qualification} · ${hospital?.hospital_name ?? "Hospital"} · ${when}`,
         url: locumsPath,
         tag: `confirmed-${duty.id}`,
@@ -95,15 +96,17 @@ serve(async (req) => {
       const row = (k: string, v: unknown) => v ? `<tr><td style="padding:6px 12px 6px 0;color:#777">${k}</td><td style="padding:6px 0;color:#1e3a5f;font-weight:600">${esc(v)}</td></tr>` : "";
       const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px">
         <h1 style="color:#1e3a5f;margin:0 0 4px">LOCUM</h1>
-        <h2 style="color:#27ae60;margin:16px 0">✅ You're confirmed for a duty</h2>
+        <h2 style="color:${offer ? "#e65100" : "#27ae60"};margin:16px 0">${offer ? "⏰ Last-minute duty request" : "✅ You're confirmed for a duty"}</h2>
         <p>Hi ${esc(salutation)},</p>
-        <p>The hospital has selected you for the following duty. It is now locked in for both sides.</p>
+        <p>${offer
+          ? "The hospital has picked you for the duty below. It starts in under 12 hours, so you're free to accept or decline. Please answer in My Locums as soon as you can; the first applicant to accept is booked."
+          : "The hospital has selected you for the following duty. It is now locked in for both sides."}</p>
         <table style="border-collapse:collapse;margin:16px 0">
           ${row("Duty", duty.qualification)}${row("When", when)}${row("Pay", `Rs.${pay}`)}
           ${row("Hospital", hospital?.hospital_name)}${row("Address", hospital?.address || hospital?.area)}
           ${row("Contact person", hospital?.contact_person)}${row("Phone", hospital?.phone)}
         </table>
-        <p>Please be on time. If something comes up, request cover from <strong>My Locums</strong> as early as possible; you remain responsible until a replacement is confirmed.</p>
+        ${offer ? "" : "<p>Please be on time. If something comes up, request cover from <strong>My Locums</strong> as early as possible; you remain responsible until a replacement is confirmed.</p>"}
         <p><a href="https://www.bookmylocum.com${locumsPath}" style="display:inline-block;background:#1e3a5f;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Open My Locums</a></p>
         <p style="color:#999;font-size:12px;margin-top:32px">LOCUM · bookmylocum.com · Questions: locum.blr@gmail.com</p>
       </div>`;
@@ -111,7 +114,7 @@ serve(async (req) => {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
         body: JSON.stringify({ from: EMAIL_FROM, reply_to: "locum.blr@gmail.com", to: [pro.email],
-          subject: `Confirmed: ${duty.qualification} duty on ${formatDate(duty.date)}`, html }),
+          subject: `${offer ? "Last-minute request" : "Confirmed"}: ${duty.qualification} duty on ${formatDate(duty.date)}`, html }),
       });
       result.email = res.ok ? "sent" : `failed ${res.status}`;
       if (!res.ok) console.error("email failed", res.status, await res.text());

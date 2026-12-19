@@ -25,6 +25,12 @@ export default function ApplyButton({ status, label = "Apply", confirmText, onAp
       </div>
     );
   }
+  if (status === "offered") {
+    return <p style={{ color: "#e65100", fontWeight: 700, fontSize: 14, marginTop: 12 }}>⏰ The hospital picked you — accept or decline in My Locums.</p>;
+  }
+  if (status === "declined") {
+    return <p style={{ color: "#888", fontSize: 13, marginTop: 12 }}>You declined the hospital's request.</p>;
+  }
   if (status === "not_selected") {
     return <p style={{ color: "#888", fontSize: 13, marginTop: 12 }}>The hospital chose another applicant.</p>;
   }

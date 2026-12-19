@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
-import DutyApplicants from "../DutyApplicants";
+import DutyApplicants, { pickBy } from "../DutyApplicants";
 import "./HospitalDashboard.css";
 import useAutoRefresh from "../useAutoRefresh";
 import QualificationPicker from "../QualificationPicker";
@@ -394,9 +394,9 @@ function HospitalDashboard() {
                 <div style={{ fontSize: 14, color: "#1e3a5f" }}>
                   <strong>{d.qualification}</strong>{deptName(d) ? ` · ${deptName(d)}` : ""} · {formatDate(d.date)}, {d.start_time}
                   <span style={{ color: "#777" }}> · {overview[d.id]?.applicants} applied</span>
-                  {kind === "select" && overview[d.id]?.decision_deadline && (
-                    <span style={{ color: "#c0392b" }}> · select by {new Date(overview[d.id].decision_deadline).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
-                  )}
+                  <span style={{ color: "#c0392b" }}>{pickBy(d) > now
+                    ? ` · pick by ${pickBy(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`
+                    : " · under 12 hours: picks are requests the professional may decline"}</span>
                 </div>
                 <button onClick={() => jumpTo(d)} style={{ padding: "7px 14px", borderRadius: 8, border: "none", background: kind === "pay" ? "#c0392b" : "#e67e22", color: "white", fontWeight: 700, cursor: "pointer", fontSize: 13, whiteSpace: "nowrap" }}>
                   {kind === "pay" ? `Pay Rs.${Number(d.platform_fee || 0).toLocaleString("en-IN")} →` : "Select applicant →"}

@@ -4,6 +4,9 @@ import { supabase } from "../supabaseClient";
 import { withdrawApplication } from "../applications";
 import "./DoctorLocums.css";
 import useAutoRefresh from "../useAutoRefresh";
+import { timeLeft } from "../DutyApplicants";
+
+const fmtWhen = (ts) => new Date(ts).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 const formatDate = (dateStr) => {
   if (!dateStr) return "";
@@ -38,10 +41,7 @@ function ProfessionalLocums({ role }) {
     if (!user) { navigate("/login"); return; }
 
     const [{ data: apps }, { data: duties }, { data: bookings }, { data: covers }] = await Promise.all([
-      supabase.from("duty_applications")
-        .select(`status, created_at, locum_duties(${DUTY_COLUMNS})`)
-        .in("status", ["applied", "not_selected"])
-        .order("created_at", { ascending: false }),
+      supabase.rpc("get_my_applications"),
       supabase.from("locum_duties").select(DUTY_COLUMNS)
         .eq("booked_by", user.id).eq("booking_status", "confirmed")
         .order("date", { ascending: false }),
@@ -50,8 +50,8 @@ function ProfessionalLocums({ role }) {
         .eq("requesting_doctor_id", user.id).eq("status", "open"),
     ]);
 
-    // A filled duty is no longer visible to unselected applicants, so keep only rows we can show.
-    setApplied((apps || []).filter(a => a.locum_duties));
+    setApplied(apps || []);
+    if ((apps || []).some(a => a.status === "offered")) setActiveTab("applied");
     setBooked(duties || []);
     setHospitalByDuty(Object.fromEntries((bookings || []).map(b => [b.duty_id, b])));
     setCoverByDuty(Object.fromEntries((covers || []).map(c => [c.duty_id, c])));
@@ -60,9 +60,10 @@ function ProfessionalLocums({ role }) {
 
   const submitCoverRequest = async () => {
     setSaving(true);
-    const { error } = await supabase.rpc("request_cover", { p_duty_id: requestingCover.id, p_reason: coverReason });
+    const { data: cr, error } = await supabase.rpc("request_cover", { p_duty_id: requestingCover.id, p_reason: coverReason });
     setSaving(false);
     if (error) { alert(error.message); return; }
+    if (cr?.id) supabase.functions.invoke("notify-cover", { body: { cover_request_id: cr.id } }).catch(() => {});
     alert("Cover request sent. The hospital has been notified. You remain responsible for this duty until they confirm a replacement.");
     setRequestingCover(null);
     setCoverReason("");
@@ -73,6 +74,17 @@ function ProfessionalLocums({ role }) {
     if (!window.confirm("Cancel your cover request? You will attend this duty yourself.")) return;
     const { error } = await supabase.rpc("cancel_cover_request", { p_cover_request_id: cover.id });
     if (error) { alert(error.message); return; }
+    fetchAll();
+  };
+
+  const respond = async (a, accept) => {
+    const q = accept
+      ? `Accept the ${a.qualification} duty on ${formatDate(a.date)}, ${a.start_time}–${a.end_time}?\n\nYou will be booked and must attend. The hospital's details appear under Confirmed.`
+      : "Decline this last-minute request? The hospital will pick someone else.";
+    if (!window.confirm(q)) return;
+    const { error } = await supabase.rpc("respond_to_offer", { p_duty_id: a.duty_id, p_accept: accept });
+    if (error) { alert(error.message); fetchAll(); return; }
+    if (accept) setActiveTab("confirmed");
     fetchAll();
   };
 
@@ -97,7 +109,7 @@ function ProfessionalLocums({ role }) {
 
   const confirmed = booked.filter(d => !d.completed);
   const completed = booked.filter(d => d.completed);
-  const waiting = applied.filter(a => a.status === "applied");
+  const waiting = applied.filter(a => a.status === "applied" || a.status === "offered");
 
   const tabs = [
     { key: "applied", label: "⏳ Applied", count: waiting.length },
@@ -147,26 +159,72 @@ function ProfessionalLocums({ role }) {
             </div>
           ) : (
             <div className="duties-grid">
-              {applied.map(({ status, locum_duties: duty }) => (
-                <div key={duty.id} className="duty-card pending-card">
-                  <div className="duty-header">
-                    <h3>📍 {duty.area || "Bangalore"}</h3>
-                    <span className="pay">Rs.{(duty.gross_pay || duty.pay || 0).toLocaleString()}</span>
+              {applied.map((a) => {
+                const left = timeLeft(new Date(a.pick_by));
+                const started = new Date(a.starts_at) <= new Date();
+                const offered = a.status === "offered";
+                const btnBase = { flex: 1, padding: "10px 12px", borderRadius: 8, border: "none", fontWeight: 700, fontSize: 14 };
+                return (
+                  <div key={a.application_id} className="duty-card pending-card" style={offered ? { border: "2px solid #e67e22" } : undefined}>
+                    <div className="duty-header">
+                      <h3>📍 {a.area || "Bangalore"}</h3>
+                      <span className="pay">Rs.{Number(a.pay || 0).toLocaleString()}</span>
+                    </div>
+                    <div className="duty-details">
+                      <p>📅 {formatDate(a.date)}</p>
+                      <p>🕐 {a.start_time} - {a.end_time}</p>
+                      <p>🎓 {a.qualification}</p>
+                      <p style={{ fontSize: 12, color: "#aaa", marginTop: 4 }}>Hospital name shared after confirmation</p>
+                    </div>
+
+                    {(a.status === "applied" || offered) && a.duty_status === "open" && !started && <>
+                      {offered ? (
+                        <div className="status-badge" style={{ background: "#fff3e0", color: "#e65100" }}>
+                          ⏰ The hospital picked you at the last minute — accept or decline
+                        </div>
+                      ) : left ? (
+                        <div className="status-badge pending">
+                          ⏱ Hospital must confirm by {fmtWhen(a.pick_by)} ({left} left). If they pick you before then, you must attend.
+                        </div>
+                      ) : (
+                        <div className="status-badge pending">
+                          ⏱ Under 12 hours to go. If the hospital picks you now, you can accept or decline.
+                        </div>
+                      )}
+                      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                        <button disabled={!offered} onClick={() => respond(a, true)}
+                          style={{ ...btnBase, background: offered ? "#27ae60" : "#e0e0e0", color: offered ? "white" : "#999", cursor: offered ? "pointer" : "not-allowed" }}>
+                          ✓ Accept
+                        </button>
+                        <button disabled={!offered} onClick={() => respond(a, false)}
+                          style={{ ...btnBase, background: offered ? "#c0392b" : "#e0e0e0", color: offered ? "white" : "#999", cursor: offered ? "pointer" : "not-allowed" }}>
+                          ✕ Decline
+                        </button>
+                      </div>
+                      {!offered && (
+                        <p style={{ fontSize: 12, color: "#999", margin: "6px 0 0" }}>Accept / Decline open only if the hospital picks you within 12 hours of the duty.</p>
+                      )}
+                      {a.status === "applied" && <button className="cover-btn" onClick={() => withdraw(a.duty_id)}>Withdraw Application</button>}
+                    </>}
+
+                    {a.status === "declined" && (
+                      <div className="status-badge" style={{ background: "#f5f5f5", color: "#888" }}>You declined the hospital's last-minute request.</div>
+                    )}
+
+                    {a.status === "not_selected" && a.duty_status === "confirmed" && (
+                      <div className="status-badge" style={{ background: "#eef4fb", color: "#1e3a5f", lineHeight: 1.5, textAlign: "left" }}>
+                        Thank you for applying. The hospital has selected a professional from the applicants.
+                        Stay alert: if they can't complete the duty and ask for cover, you'll be notified and can step in.
+                        {a.cover_open && <strong style={{ display: "block", marginTop: 6, color: "#e65100" }}>🔁 Cover is needed now — accept it on your dashboard.</strong>}
+                      </div>
+                    )}
+
+                    {(a.duty_status === "expired" || ((a.status === "applied" || offered) && started)) && a.status !== "declined" && (
+                      <div className="status-badge" style={{ background: "#f5f5f5", color: "#888" }}>This duty closed without a booking.</div>
+                    )}
                   </div>
-                  <div className="duty-details">
-                    <p>📅 {formatDate(duty.date)}</p>
-                    <p>🕐 {duty.start_time} - {duty.end_time}</p>
-                    <p>🎓 {duty.qualification}</p>
-                    <p style={{ fontSize: 12, color: "#aaa", marginTop: 4 }}>Hospital name shared after confirmation</p>
-                  </div>
-                  {status === "applied" ? <>
-                    <div className="status-badge pending">⏳ Waiting for the hospital to choose</div>
-                    <button className="cover-btn" onClick={() => withdraw(duty.id)}>Withdraw Application</button>
-                  </> : (
-                    <div className="status-badge" style={{ background: "#f5f5f5", color: "#888" }}>The hospital chose another applicant</div>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )
         )}

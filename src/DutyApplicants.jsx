@@ -14,6 +14,17 @@ const softBtn = { ...btn, background: "#e3f2fd", color: "#1565c0" };
 const formatDeadline = (ts) =>
   ts ? new Date(ts).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
 
+// The 12-hour rule: a pick made before (start − 12h) is binding; after that the
+// professional may accept or decline.
+export const dutyStart = (d) => new Date(`${d.date}T${(d.start_time || "00:00").slice(0, 5)}:00+05:30`);
+export const pickBy = (d) => new Date(dutyStart(d).getTime() - 12 * 3600 * 1000);
+export const timeLeft = (until) => {
+  const ms = until - Date.now();
+  if (ms <= 0) return null;
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  return h >= 48 ? `${Math.floor(h / 24)} days` : h > 0 ? `${h}h ${m}m` : `${m}m`;
+};
+
 const viewDocument = async (path) => {
   const { data, error } = await supabase.storage.from("documents").createSignedUrl(path, 60);
   if (error) { alert("Could not open the certificate: " + error.message); return; }
@@ -32,6 +43,8 @@ function ApplicantRow({ a, actionLabel, onAction, busy }) {
             : `Applicant · ${a.provider_type}`}
         </strong>
         {a.status === "selected" && <span style={{ color: "#2e7d32", fontWeight: 700 }}>✅ Selected</span>}
+        {a.status === "offered" && <span style={{ color: "#e67e22", fontWeight: 700 }}>⏳ Request sent — waiting for their answer</span>}
+        {a.status === "declined" && <span style={{ color: "#c0392b", fontWeight: 700 }}>❌ Declined your request</span>}
       </div>
       <span>🎓 {a.qualification}{extra.length > 0 ? ` (+ ${extra.join(", ")})` : ""}</span>
       <span style={{ color: "#555" }}>
@@ -69,6 +82,13 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
   const [credit, setCredit] = useState(0);
   const [claiming, setClaiming] = useState(false);
   const [reasons, setReasons] = useState({});
+
+  const [, setTick] = useState(0);
+  useEffect(() => { const t = setInterval(() => setTick(x => x + 1), 30000); return () => clearInterval(t); }, []);
+  const cutoff = pickBy(duty);
+  const binding = Date.now() < cutoff.getTime();
+  const cutoffText = formatDeadline(cutoff);
+  const left = timeLeft(cutoff);
 
   const count = overview?.applicants || 0;
   const paid = !!overview?.paid;
@@ -121,7 +141,7 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
   };
 
   const submitClaim = async () => {
-    const pending = (applicants || []).filter(a => a.status === "applied");
+    const pending = (applicants || []).filter(a => a.status === "applied" || a.status === "offered");
     if (pending.some(a => (reasons[a.application_id] || "").trim().length < 10)) {
       alert("Give a reason (at least 10 characters) for each applicant.");
       return;
@@ -138,7 +158,10 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
 
   const select = async (a) => {
     const who = `${a.provider_type === "doctor" ? "Dr. " : ""}${a.first_name} ${a.last_name}`;
-    if (!window.confirm(`Select ${who} for this duty?\n\nThe duty is confirmed and locked, ${who} receives your hospital's details, and you receive their contact details. Neither side can cancel after this.`)) return;
+    const question = binding
+      ? `Select ${who} for this duty?\n\nThe duty is confirmed and locked, ${who} receives your hospital's details and must attend, and you receive their contact details. Neither side can cancel after this.`
+      : `Send ${who} a last-minute request?\n\nThe duty starts in under 12 hours, so ${who} can accept or decline. If they accept, the duty is booked and locked. You can send requests to more than one applicant; the first to accept is booked.`;
+    if (!window.confirm(question)) return;
     setBusy(true);
     const { error } = await supabase.rpc("select_applicant", { p_application_id: a.application_id });
     setBusy(false);
@@ -236,8 +259,9 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
           </div>
         )}
         <p style={{ color: "#555", margin: "0 0 10px", lineHeight: 1.5 }}>
-          Pay the platform fee to see names, registration numbers and certificates. You then have 24 hours (or until the duty starts) to select one.
-          If none is suitable you can ask for a review; the fee is refunded only if our team finds a valid reason.
+          Pay the platform fee to see names, registration numbers and certificates. Once paid you can't cancel the duty.
+          Select one by <strong>{cutoffText}</strong> (12 hours before the duty) and they must attend; after that your pick is only a request they may decline.
+          If none is suitable you can ask for a review before the duty starts; the fee is refunded only if our team finds a valid reason.
         </p>
         {canPay ? (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -261,15 +285,23 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
   return (
     <div style={{ ...box, background: "#f5f7fa" }}>
       <p style={{ fontWeight: 700, color: "#1e3a5f", margin: "0 0 4px" }}>✅ Fee paid — select an applicant</p>
-      {overview?.decision_deadline && (
-        <p style={{ color: "#c62828", margin: "0 0 8px" }}>Select by {formatDeadline(overview.decision_deadline)}, or the duty closes and the fee is non-refundable.</p>
+      {binding ? (
+        <p style={{ color: "#c62828", margin: "0 0 8px", lineHeight: 1.5 }}>
+          ⏱ Pick by <strong>{cutoffText}</strong> ({left} left). Until then the professional you pick must attend.
+          After that, your pick becomes a request they may decline.
+        </p>
+      ) : (
+        <p style={{ color: "#c62828", margin: "0 0 8px", lineHeight: 1.5 }}>
+          ⏱ Under 12 hours to go: your pick is sent as a request the professional can accept or decline. Send requests to more than one applicant if you like; the first to accept is booked.
+          If nobody is booked when the duty starts, it closes and the fee is non-refundable.
+        </p>
       )}
       {!open && <button style={primaryBtn} onClick={() => setOpen(true)}>Review {count} {count === 1 ? "applicant" : "applicants"}</button>}
       {open && applicants && !claiming && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {applicants.length === 0 && <p style={{ color: "#888", margin: 0 }}>All applicants have withdrawn. New applicants will appear here.</p>}
-          {applicants.map(a => <ApplicantRow key={a.application_id} a={a} actionLabel="Select" onAction={select} busy={busy} />)}
-          {canPay && applicants.some(a => a.status === "applied") && (
+          {applicants.map(a => <ApplicantRow key={a.application_id} a={a} actionLabel={binding ? "Select" : "Send request"} onAction={select} busy={busy} />)}
+          {canPay && applicants.some(a => a.status === "applied" || a.status === "offered") && (
             <button style={{ ...btn, background: "#fce4ec", color: "#c62828", alignSelf: "flex-start" }} onClick={() => setClaiming(true)}>
               None of these is suitable — request a refund review
             </button>
@@ -282,7 +314,7 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
             Tell us why each applicant doesn't meet your requirements. Our team reviews these against their credentials.
             If the reasons hold up, you choose a refund or credit; otherwise the fee is non-refundable.
           </p>
-          {applicants.filter(a => a.status === "applied").map(a => (
+          {applicants.filter(a => a.status === "applied" || a.status === "offered").map(a => (
             <label key={a.application_id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <strong>{a.provider_type === "doctor" ? "Dr. " : ""}{a.first_name} {a.last_name} — {a.qualification}</strong>
               <textarea rows={2} value={reasons[a.application_id] || ""}

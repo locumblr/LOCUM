@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import {
   fetchMyApplications, fetchOpenCoverRequests, applyToDuty, withdrawApplication,
-  applyForCover, withdrawCoverApplication,
+  applyForCover, withdrawCoverApplication, declineCover,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
 import ProNotifications from "../ProNotifications";
@@ -121,12 +121,18 @@ function NurseDashboard() {
                 </div>
                 <ApplyButton
                   status={cr.my_application_status}
-                  label="Apply to Cover"
-                  confirmText={`Apply to cover the ${cr.qualification} duty in ${cr.area || "Bangalore"} on ${formatDate(cr.date)}?\n\nThe hospital reviews cover applicants and confirms one. If you're confirmed, you are responsible for attending.`}
+                  label="✓ Accept cover request"
+                  confirmText={`Accept the cover request for the ${cr.qualification} duty in ${cr.area || "Bangalore"} on ${formatDate(cr.date)}?\n\nThe hospital reviews cover applicants and confirms one. If you're confirmed, you are responsible for attending.`}
                   onApply={() => applyForCover(cr.cover_request_id)}
                   onWithdraw={() => withdrawCoverApplication(cr.cover_request_id)}
                   onDone={refresh}
                 />
+                {cr.my_application_status !== "applied" && (
+                  <button className="clear-btn" style={{ width: "100%", marginTop: 8 }}
+                    onClick={() => { declineCover(cr.cover_request_id); setCoverRequests(list => list.filter(x => x.cover_request_id !== cr.cover_request_id)); }}>
+                    ✕ Decline
+                  </button>
+                )}
               </div>
             ))}
           </div>

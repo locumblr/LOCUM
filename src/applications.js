@@ -9,11 +9,19 @@ export const fetchMyApplications = async () => {
   return Object.fromEntries((data || []).map(a => [a.duty_id, a.status]));
 };
 
+// Cover requests this device's user chose to decline (hidden from their list).
+const DECLINED_KEY = "locum.declinedCovers";
+const declinedCovers = () => { try { return JSON.parse(localStorage.getItem(DECLINED_KEY) || "[]"); } catch { return []; } };
+export const declineCover = (coverRequestId) => {
+  localStorage.setItem(DECLINED_KEY, JSON.stringify([...new Set([...declinedCovers(), coverRequestId])].slice(-200)));
+};
+
 // Open cover requests the signed-in professional qualifies for (area only).
 export const fetchOpenCoverRequests = async () => {
   const { data, error } = await supabase.rpc("get_open_cover_requests");
   if (error) console.error("Cover requests:", error);
-  return data || [];
+  const hidden = declinedCovers();
+  return (data || []).filter(cr => cr.my_application_status === "applied" || !hidden.includes(cr.cover_request_id));
 };
 
 // Errors from the server actions are written for the user (e.g. "This duty is no longer open").
