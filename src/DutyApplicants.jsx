@@ -94,6 +94,14 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
   const paid = !!overview?.paid;
   const isOpen = duty.booking_status === "open";
   const isConfirmed = duty.booking_status === "confirmed";
+  const isExpired = duty.booking_status === "expired";
+  const [expiredApplicants, setExpiredApplicants] = useState(null);
+
+  useEffect(() => {
+    if (!isExpired || paid) return;
+    supabase.rpc("get_duty_applicants", { p_duty_id: duty.id })
+      .then(({ data }) => setExpiredApplicants((data || []).length));
+  }, [duty.id, isExpired, paid]);
 
   useEffect(() => {
     if (isConfirmed) {
@@ -202,8 +210,23 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
     </button>
   );
 
-  if (duty.booking_status === "expired") {
-    return <div style={{ ...box, background: "#f5f5f5", color: "#888" }}>⌛ Expired — closed without a booking.</div>;
+  if (isExpired) {
+    const outcome = overview?.outcome;
+    const n = expiredApplicants;
+    const reason = paid
+      ? outcome === "refund_claimed" ? "You asked for a refund review. We'll notify you of the outcome."
+      : outcome === "refunded" ? "Refund review approved: the fee has been refunded."
+      : outcome === "credited" ? "Refund review approved: the fee was added to your LOCUM credit."
+      : "Nobody was booked before the duty started, so the platform fee is non-refundable."
+      : n == null ? ""
+      : n === 0 ? "No one applied before the duty started. Duties offering a more competitive fee usually attract professionals faster, so consider revisiting the pay next time."
+      : `${n} ${n === 1 ? "professional" : "professionals"} applied, but the platform fee wasn't paid before the duty started.`;
+    return (
+      <div style={{ ...box, background: "#f5f5f5", color: "#666", lineHeight: 1.5 }}>
+        <strong style={{ color: "#555" }}>⌛ Expired — closed without a booking.</strong>
+        {reason && <div style={{ marginTop: 4 }}>{reason}</div>}
+      </div>
+    );
   }
 
   if (isConfirmed) {
