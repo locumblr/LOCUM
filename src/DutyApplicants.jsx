@@ -203,7 +203,7 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
   );
 
   if (duty.booking_status === "expired") {
-    return <div style={{ ...box, background: "#f5f5f5", color: "#888" }}>Closed without a selection.</div>;
+    return <div style={{ ...box, background: "#f5f5f5", color: "#888" }}>⌛ Expired — closed without a booking.</div>;
   }
 
   if (isConfirmed) {
@@ -236,6 +236,15 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
   }
 
   if (!isOpen) return null;
+
+  // Started without a paid booking: the server closes it within minutes.
+  if (!paid && dutyStart(duty) <= new Date()) {
+    return (
+      <div style={{ ...box, background: "#f5f5f5", color: "#888" }}>
+        {count > 0 ? "This duty has started without a confirmed booking and is being closed." : "No one applied before this duty started. It is being closed."}
+      </div>
+    );
+  }
 
   if (count === 0 && !paid) {
     return (
