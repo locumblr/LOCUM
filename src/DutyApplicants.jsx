@@ -233,13 +233,13 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
     return <>
       {booked && (
         <div style={{ ...box, background: "#e8f5e9" }}>
-          <p style={{ fontWeight: 700, color: "#2e7d32", margin: "0 0 6px" }}>✅ Confirmed {booked.provider_type}</p>
+          <p style={{ fontWeight: 700, color: "#2e7d32", margin: "0 0 6px" }}>{duty.completed ? `✅ Completed by this ${booked.provider_type}` : `✅ Confirmed ${booked.provider_type}`}</p>
           <p style={{ margin: "2px 0" }}>👤 {booked.provider_type === "doctor" ? "Dr. " : ""}{booked.first_name} {booked.last_name}</p>
           <p style={{ margin: "2px 0" }}>🎓 {booked.qualification} · Reg. no. {booked.registration_number || "—"}</p>
           <p style={{ margin: "2px 0" }}>📞 {booked.phone}  ✉️ {booked.email}</p>
         </div>
       )}
-      {cover && (
+      {cover && !duty.completed && (
         <div style={{ ...box, background: "#fff8e1" }}>
           <p style={{ fontWeight: 700, color: "#795500", margin: "0 0 4px" }}>🔁 Cover requested{cover.reason ? `: "${cover.reason}"` : ""}</p>
           <p style={{ margin: "0 0 8px", color: "#795500" }}>

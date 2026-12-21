@@ -263,7 +263,7 @@ function DepartmentDashboard() {
                     {duty.notes && <p>📝 {duty.notes}</p>}
                   </div>
                   {getStatusBadge(duty)}
-                  {!duty.completed && (
+                  {(
                     <DutyApplicants
                       duty={duty}
                       overview={overview[duty.id]}
