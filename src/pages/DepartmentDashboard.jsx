@@ -159,8 +159,8 @@ function DepartmentDashboard() {
     return <div className="status-badge status-open">Open</div>;
   };
 
-  const activeDuties = duties.filter(d => !d.completed);
-  const completedDuties = duties.filter(d => d.completed);
+  const activeDuties = duties.filter(d => !d.completed && d.booking_status !== "expired");
+  const completedDuties = duties.filter(d => d.completed || d.booking_status === "expired");
 
   if (!session) return null;
 
@@ -241,7 +241,7 @@ function DepartmentDashboard() {
           📋 Active Duties {activeDuties.length > 0 && <span className="tab-count">{activeDuties.length}</span>}
         </button>
         <button className={activeTab === "completed" ? "active" : ""} onClick={() => setActiveTab("completed")}>
-          ✅ Completed {completedDuties.length > 0 && <span className="tab-count">{completedDuties.length}</span>}
+          ✅ Completed & closed {completedDuties.length > 0 && <span className="tab-count">{completedDuties.length}</span>}
         </button>
       </div>
 

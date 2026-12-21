@@ -81,9 +81,11 @@ function HospitalLocums() {
 
   const tab = TYPE_TABS.find(t => t.key === dutyTypeTab);
   const byType = duties.filter(tab.matches);
-  const openDuties = byType.filter(d => !d.completed);
+  const isClosed = (d) => !d.completed && d.booking_status === "expired";
+  const openDuties = byType.filter(d => !d.completed && !isClosed(d));
+  const closedDuties = byType.filter(isClosed);
   const completedDuties = byType.filter(d => d.completed);
-  const displayDuties = statusTab === "open" ? openDuties : completedDuties;
+  const displayDuties = statusTab === "open" ? openDuties : statusTab === "closed" ? closedDuties : completedDuties;
 
   return (
     <div className="locums-container">
@@ -119,6 +121,10 @@ function HospitalLocums() {
         <button className={statusTab === "open" ? "active" : ""} onClick={() => setStatusTab("open")}>
           📋 Open Duties
           {openDuties.length > 0 && <span className="tab-count">{openDuties.length}</span>}
+        </button>
+        <button className={statusTab === "closed" ? "active" : ""} onClick={() => setStatusTab("closed")}>
+          ⌛ Closed
+          {closedDuties.length > 0 && <span className="tab-count">{closedDuties.length}</span>}
         </button>
         <button className={statusTab === "completed" ? "active" : ""} onClick={() => setStatusTab("completed")}>
           ✅ Completed

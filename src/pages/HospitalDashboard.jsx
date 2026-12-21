@@ -208,7 +208,7 @@ function HospitalDashboard() {
       supabase.rpc("get_duty_overview"),
       supabase.rpc("get_hospital_cover_requests"),
     ]);
-    if (!error) setDuties(data || []);
+    if (!error) setDuties((data || []).filter(d => d.booking_status !== "expired"));
     setOverview(Object.fromEntries((ov || []).map(o => [o.duty_id, o])));
     setCoverByDuty(Object.fromEntries((covers || []).map(c => [c.duty_id, c])));
     setLoading(false);
