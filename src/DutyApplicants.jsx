@@ -144,6 +144,7 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
     const { error } = await supabase.rpc("pay_with_credit", { p_duty_id: duty.id });
     setBusy(false);
     if (error) { alert(error.message); return; }
+    supabase.functions.invoke("email-tax-documents", { body: {} }); // emails the tax invoice
     setOpen(true);
     onChange();
   };

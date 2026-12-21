@@ -41,6 +41,7 @@ function AdminRefundReviews() {
     setBusy(null);
     if (error) { alert(error.message); return; }
     if (approve && resolution === "refund") await issueRefund(claim, false);
+    if (approve) supabase.functions.invoke("email-tax-documents", { body: {} }); // emails the credit note
     fetchClaims(status);
   };
 

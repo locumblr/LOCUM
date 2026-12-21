@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders, json, refundPayment, serviceClient } from "../_shared/razorpay.ts";
+import { corsHeaders, json, refundPayment, sendTaxDocuments, serviceClient } from "../_shared/razorpay.ts";
 
 // Admin only: sends an approved cash refund through Razorpay (or retries one
 // that failed). Called by the admin panel right after approving a refund claim.
@@ -37,6 +37,7 @@ serve(async (req) => {
     const result = await refundPayment(service, claim.payment_id, "Refund review approved");
     if (!result.started) return json({ error: "A refund for this payment is already under way or done." }, 409);
     if (result.status === "failed") return json({ error: `Razorpay refused the refund: ${result.error}` }, 502);
+    await sendTaxDocuments();
     return json({ ok: true, refund_id: result.refund_id, status: result.status });
   } catch (err) {
     return json({ error: (err as Error).message }, 500);

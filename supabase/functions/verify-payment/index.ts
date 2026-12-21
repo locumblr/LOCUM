@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { applyPayment, corsHeaders, hmacHex, json, safeEqual, serviceClient } from "../_shared/razorpay.ts";
+import { applyPayment, corsHeaders, hmacHex, json, safeEqual, sendTaxDocuments, serviceClient } from "../_shared/razorpay.ts";
 
 const RAZORPAY_KEY_SECRET = Deno.env.get("RAZORPAY_KEY_SECRET");
 
@@ -27,6 +27,7 @@ serve(async (req) => {
     }
 
     const pay = await applyPayment(serviceClient(), razorpay_order_id, razorpay_payment_id);
+    await sendTaxDocuments();
     if (pay?.status === "void") {
       return json({ error: "This duty was already paid for or has closed, so your payment is being refunded in full (5–7 working days)." }, 409);
     }

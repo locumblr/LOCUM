@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { applyPayment, hmacHex, json, safeEqual, serviceClient } from "../_shared/razorpay.ts";
+import { applyPayment, hmacHex, json, safeEqual, sendTaxDocuments, serviceClient } from "../_shared/razorpay.ts";
 
 // Razorpay calls this directly (no LOCUM login), so it is deployed without JWT
 // verification and instead trusts only requests signed with the webhook secret.
@@ -37,6 +37,7 @@ serve(async (req) => {
           if ((err as Error).message.startsWith("Unknown order")) return json({ ignored: "not a duty order" });
           throw err;
         }
+        await sendTaxDocuments();
         return json({ ok: true });
       }
       case "refund.processed":
@@ -50,6 +51,7 @@ serve(async (req) => {
           p_error: event.event === "refund.failed" ? (refund.error_description || "Refund failed at Razorpay") : null,
         });
         if (error) throw error;
+        await sendTaxDocuments();
         return json({ ok: true });
       }
       default:

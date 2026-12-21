@@ -111,3 +111,18 @@ export const applyPayment = async (service: SupabaseClient, orderId: string, pay
   }
   return pay;
 };
+
+// Emails any newly issued tax invoice / credit note (see email-tax-documents).
+// Never throws: a failed email must not fail the payment, and the next call retries it.
+export const sendTaxDocuments = async () => {
+  try {
+    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/email-tax-documents`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "Content-Type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (err) {
+    console.error("sendTaxDocuments", (err as Error).message);
+  }
+};
