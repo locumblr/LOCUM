@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
-import DutyApplicants, { pickBy } from "../DutyApplicants";
+import DutyApplicants from "../DutyApplicants";
 import "./HospitalDashboard.css";
 import useAutoRefresh from "../useAutoRefresh";
 import QualificationPicker from "../QualificationPicker";
@@ -347,7 +347,6 @@ function HospitalDashboard() {
   const needsSelect = duties
     .filter(d => d.booking_status === "open" && overview[d.id]?.paid && overview[d.id]?.outcome === "pending")
     .sort((a, b) => dutyStart(a) - dutyStart(b));
-  const feeDue = needsPay.reduce((t, d) => t + (Number(d.platform_fee) || 0), 0);
   const deptName = (d) => departments.find(x => x.id === d.department_id)?.department_name;
   const jumpTo = (d) => {
     setDeptFilter("all");
@@ -358,7 +357,7 @@ function HospitalDashboard() {
   const actionCount = needsPay.length + needsSelect.length;
 
   return (
-    <div style={{ maxWidth: 900, margin: "0 auto", padding: `20px 16px ${actionCount ? 200 : 60}px` }}>
+    <div style={{ maxWidth: 900, margin: "0 auto", padding: `20px 16px ${actionCount ? 130 : 60}px` }}>
       <style>{`
         @keyframes lc-pulse { 0%,100% { box-shadow: 0 10px 30px rgba(192,57,43,.35); } 50% { box-shadow: 0 10px 40px rgba(192,57,43,.65); } }
         @keyframes lc-flash { 0%,100% { outline-color: transparent; } 50% { outline-color: #e67e22; } }
@@ -366,40 +365,30 @@ function HospitalDashboard() {
 
       {actionCount > 0 && (bannerMin ? (
         <button onClick={() => setBannerMin(false)} style={{
-          position: "fixed", right: 16, bottom: 16, zIndex: 1000, padding: "12px 18px", borderRadius: 30, border: "none",
-          background: "#c0392b", color: "white", fontWeight: 700, fontSize: 15, cursor: "pointer", animation: "lc-pulse 2s infinite",
-        }}>⚠️ {actionCount} duty{actionCount > 1 ? " needs" : " needs"} action</button>
+          position: "fixed", right: 16, bottom: 16, zIndex: 1000, padding: "8px 14px", borderRadius: 30, border: "none",
+          background: "#c0392b", color: "white", fontWeight: 700, fontSize: 13, cursor: "pointer", animation: "lc-pulse 2s infinite",
+        }}>⚠️ {actionCount} {actionCount > 1 ? "duties need" : "duty needs"} action</button>
       ) : (
         <div role="alert" style={{
-          position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 16, zIndex: 1000,
-          width: "min(860px, calc(100% - 24px))", boxSizing: "border-box", background: "#fff", borderRadius: 16,
-          border: "2px solid #c0392b", padding: "14px 16px", animation: "lc-pulse 2s infinite", maxHeight: "45vh", overflowY: "auto",
+          position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 12, zIndex: 1000,
+          width: "min(640px, calc(100% - 24px))", boxSizing: "border-box", background: "#fff", borderRadius: 12,
+          border: "1.5px solid #c0392b", padding: "8px 12px", animation: "lc-pulse 2s infinite", maxHeight: "30vh", overflowY: "auto",
         }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-            <div>
-              <div style={{ color: "#c0392b", fontWeight: 800, fontSize: 17 }}>
-                ⚠️ {needsPay.length > 0
-                  ? `${needsPay.length} dut${needsPay.length > 1 ? "ies are" : "y is"} waiting for payment — Rs.${feeDue.toLocaleString("en-IN")} due`
-                  : `${needsSelect.length} paid dut${needsSelect.length > 1 ? "ies need" : "y needs"} an applicant selected`}
-              </div>
-              <div style={{ color: "#555", fontSize: 13, marginTop: 2 }}>
-                Professionals have applied, but nothing moves forward until the main account {needsPay.length > 0 ? "pays the platform fee" : "selects an applicant"}. Departments cannot pay.
-              </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <div style={{ color: "#c0392b", fontWeight: 700, fontSize: 14 }}>
+              ⚠️ {actionCount} {actionCount > 1 ? "duties need" : "duty needs"} your action
             </div>
-            <button onClick={() => setBannerMin(true)} title="Minimise" style={{ background: "none", border: "none", fontSize: 20, color: "#888", cursor: "pointer", lineHeight: 1 }}>–</button>
+            <button onClick={() => setBannerMin(true)} title="Minimise" style={{ background: "none", border: "none", fontSize: 18, color: "#888", cursor: "pointer", lineHeight: 1, padding: 0 }}>–</button>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6 }}>
             {[...needsPay.map(d => [d, "pay"]), ...needsSelect.map(d => [d, "select"])].map(([d, kind]) => (
-              <div key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, background: kind === "pay" ? "#fdecea" : "#fff4e5", borderRadius: 10, padding: "8px 12px", flexWrap: "wrap" }}>
-                <div style={{ fontSize: 14, color: "#1e3a5f" }}>
+              <div key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, background: kind === "pay" ? "#fdecea" : "#fff4e5", borderRadius: 8, padding: "5px 10px" }}>
+                <div style={{ fontSize: 12.5, color: "#1e3a5f", minWidth: 0 }}>
                   <strong>{d.qualification}</strong>{deptName(d) ? ` · ${deptName(d)}` : ""} · {formatDate(d.date)}, {d.start_time}
-                  <span style={{ color: "#777" }}> · {overview[d.id]?.applicants} applied</span>
-                  <span style={{ color: "#c0392b" }}>{pickBy(d) > now
-                    ? ` · pick by ${pickBy(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`
-                    : " · under 12 hours: picks are requests the professional may decline"}</span>
+                  <span style={{ color: "#777" }}> · {overview[d.id]?.applicants} applied · {kind === "pay" ? "awaiting payment" : "select an applicant"}</span>
                 </div>
-                <button onClick={() => jumpTo(d)} style={{ padding: "7px 14px", borderRadius: 8, border: "none", background: kind === "pay" ? "#c0392b" : "#e67e22", color: "white", fontWeight: 700, cursor: "pointer", fontSize: 13, whiteSpace: "nowrap" }}>
-                  {kind === "pay" ? `Pay Rs.${Number(d.platform_fee || 0).toLocaleString("en-IN")} →` : "Select applicant →"}
+                <button onClick={() => jumpTo(d)} style={{ padding: "4px 10px", borderRadius: 6, border: "none", background: kind === "pay" ? "#c0392b" : "#e67e22", color: "white", fontWeight: 700, cursor: "pointer", fontSize: 12, whiteSpace: "nowrap" }}>
+                  View duty →
                 </button>
               </div>
             ))}
