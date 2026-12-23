@@ -254,11 +254,12 @@ function ProfessionalLocums({ role }) {
                       {duty.notes && <p>📝 {duty.notes}</p>}
                     </div>
                     {cover ? <>
-                      <div className="status-badge cover-pending">🔍 Looking for cover — you are still responsible</div>
-                      <div className="cover-request-info">
-                        <p style={{ fontSize: 12, color: "#888" }}>
-                          The hospital confirms the replacement. Until then, plan to attend.{cover.reason ? ` Reason: ${cover.reason}` : ""}
-                        </p>
+                      <div style={{ background: "#fff8e1", border: "2px solid #f39c12", borderRadius: 12, padding: "12px 14px", margin: "12px 0" }}>
+                        <div style={{ color: "#b35900", fontWeight: 800, fontSize: 16 }}>⚠️ You are still responsible for this duty</div>
+                        <div style={{ color: "#5d4037", fontSize: 14, lineHeight: 1.5, marginTop: 4 }}>
+                          Cover requested{cover.reason ? ` (${cover.reason})` : ""}. Attend unless the hospital confirms a replacement.
+                          <strong> Missing the duty without a confirmed cover can get you blacklisted.</strong>
+                        </div>
                       </div>
                       <button className="cover-btn" onClick={() => cancelCoverRequest(cover)}>Cancel Cover Request</button>
                     </> : <>
