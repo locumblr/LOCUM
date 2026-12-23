@@ -33,7 +33,7 @@ export default function ProNotifications({ locumsPath }) {
   };
 
   const unread = items.filter(n => !n.read);
-  const confirmations = unread.filter(n => /Duty confirmed|Last-minute duty request|Cover needed/.test(n.title || ""));
+  const confirmations = unread.filter(n => /Duty confirmed/.test(n.title || ""));
 
   return (
     <div style={{ margin: "0 0 20px" }}>

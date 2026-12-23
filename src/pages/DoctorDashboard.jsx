@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import {
-  fetchMyApplications, fetchOpenCoverRequests, applyToDuty, withdrawApplication,
+  fetchMyApplications, fetchOpenCoverRequests, applyToDuty, withdrawApplication, respondToOffer,
   applyForCover, withdrawCoverApplication, declineCover,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
@@ -119,6 +119,7 @@ function DoctorDashboard() {
   const logout = async () => { await supabase.auth.signOut(); navigate("/"); };
 
   const filteredDuties = duties.filter(duty => {
+    if (applications[duty.id] === "offered") return true;
     const matchesDate = searchDate ? duty.date === searchDate : true;
     const matchesLocation = searchLocation
       ? duty.area?.toLowerCase().includes(searchLocation.toLowerCase())
@@ -168,7 +169,7 @@ function DoctorDashboard() {
         <div className="cover-requests-section">
           <h2>🔄 Cover Needed</h2>
           <p className="subtitle">A booked colleague can't make it. Apply to cover — the hospital confirms the replacement.</p>
-          <div className="duties-grid">
+          <div className="duties-grid" style={{ gridTemplateColumns: "1fr" }}>
             {coverRequests.map((cr) => (
               <div key={cr.cover_request_id} className="duty-card cover-request-card">
                 <div className="cover-badge">Cover Needed</div>
@@ -241,8 +242,8 @@ function DoctorDashboard() {
             <button onClick={() => { setSearchDate(""); setSearchLocation(""); }}>Clear filters</button>
           </div>
         ) : (
-          <div className="duties-grid">
-            {filteredDuties.map((duty) => (
+          <div className="duties-grid" style={{ gridTemplateColumns: "1fr" }}>
+            {[...filteredDuties].sort((a, b) => (applications[b.id] === "offered") - (applications[a.id] === "offered")).map((duty) => (
               <div key={duty.id} className="duty-card">
                 <div className="duty-header">
                   <h3>📍 {duty.area || "Bangalore"}</h3>
@@ -257,6 +258,9 @@ function DoctorDashboard() {
                 </div>
                 <ApplyButton
                   status={applications[duty.id]}
+                  onAccept={async () => { const ok = await respondToOffer(duty.id, true); if (ok) alert("You\'re booked. The hospital\'s name, address and contact are in My Locums → Confirmed."); return ok; }}
+                  onDecline={() => respondToOffer(duty.id, false)}
+                  acceptText={`Accept this duty on ${formatDate(duty.date)}, ${duty.start_time}–${duty.end_time}?\n\nYou will be booked and must attend.`}
                   confirmText={`Apply for this duty in ${duty.area || "Bangalore"} on ${formatDate(duty.date)}?\n\nThe hospital reviews applicants and confirms one. You'll be notified if you're selected. Once confirmed, you are responsible for attending.`}
                   onApply={() => applyToDuty(duty.id)}
                   onWithdraw={() => withdrawApplication(duty.id)}
@@ -279,7 +283,7 @@ function DoctorDashboard() {
               <p>Requests for your specialty will appear here automatically.</p>
             </div>
           ) : (
-          <div className="duties-grid">
+          <div className="duties-grid" style={{ gridTemplateColumns: "1fr" }}>
             {consultations.map((duty) => (
               <div key={duty.id} className="duty-card" style={{ borderLeft: "4px solid #1565c0" }}>
                 <div style={{ display: "inline-block", background: "#e3f2fd", color: "#1565c0", fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 }}>
@@ -302,6 +306,9 @@ function DoctorDashboard() {
                 </div>
                 <ApplyButton
                   status={applications[duty.id]}
+                  onAccept={async () => { const ok = await respondToOffer(duty.id, true); if (ok) alert("You\'re booked. The hospital\'s name, address and contact are in My Locums → Confirmed."); return ok; }}
+                  onDecline={() => respondToOffer(duty.id, false)}
+                  acceptText={`Accept this duty on ${formatDate(duty.date)}, ${duty.start_time}–${duty.end_time}?\n\nYou will be booked and must attend.`}
                   confirmText={`Apply for this ${duty.qualification} consultation in ${duty.area || "Bangalore"} on ${formatDate(duty.date)}?\n\nThis covers 3 sessions: initial consult, review with investigations, and discharge advice. The hospital reviews applicants and confirms one.`}
                   onApply={() => applyToDuty(duty.id)}
                   onWithdraw={() => withdrawApplication(duty.id)}

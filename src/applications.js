@@ -36,3 +36,4 @@ export const withdrawApplication = (dutyId) => run("withdraw_application", { p_d
 export const applyForCover = (coverRequestId) => run("apply_for_cover", { p_cover_request_id: coverRequestId });
 export const withdrawCoverApplication = (coverRequestId) =>
   run("withdraw_cover_application", { p_cover_request_id: coverRequestId });
+export const respondToOffer = (dutyId, accept) => run("respond_to_offer", { p_duty_id: dutyId, p_accept: accept });

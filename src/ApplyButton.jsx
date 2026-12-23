@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 // Apply / Applied ✓ (withdraw) button for a duty or cover request card.
-export default function ApplyButton({ status, label = "Apply", confirmText, onApply, onWithdraw, onDone }) {
+export default function ApplyButton({ status, label = "Apply", confirmText, onApply, onWithdraw, onDone, onAccept, onDecline, acceptText }) {
   const [busy, setBusy] = useState(false);
 
   const act = async (fn, question) => {
@@ -26,7 +26,24 @@ export default function ApplyButton({ status, label = "Apply", confirmText, onAp
     );
   }
   if (status === "offered") {
-    return <p style={{ color: "#e65100", fontWeight: 700, fontSize: 14, marginTop: 12 }}>⏰ The hospital picked you — accept or decline in My Locums.</p>;
+    return (
+      <div style={{ marginTop: 12, background: "#e8f5e9", border: "2px solid #27ae60", borderRadius: 12, padding: "12px 14px" }}>
+        <div style={{ color: "#1b5e20", fontWeight: 800, fontSize: 15 }}>⏰ Last-minute duty request</div>
+        <div style={{ color: "#1b5e20", fontSize: 14, lineHeight: 1.5, margin: "4px 0 10px" }}>
+          The hospital has picked you. This duty starts in under 12 hours, so you can accept or decline.
+        </div>
+        {onAccept ? (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button disabled={busy} onClick={() => act(onAccept, acceptText)} style={{ padding: "9px 18px", borderRadius: 8, border: "none", background: "#27ae60", color: "white", fontWeight: 700, cursor: "pointer" }}>
+              {busy ? "…" : "✓ Accept"}
+            </button>
+            <button disabled={busy} onClick={() => act(onDecline, "Decline this last-minute request? The hospital will pick someone else.")} style={{ padding: "9px 18px", borderRadius: 8, border: "1px solid #c0392b", background: "white", color: "#c0392b", fontWeight: 700, cursor: "pointer" }}>
+              ✕ Decline
+            </button>
+          </div>
+        ) : <div style={{ color: "#1b5e20", fontWeight: 700 }}>Accept or decline in My Locums.</div>}
+      </div>
+    );
   }
   if (status === "declined") {
     return <p style={{ color: "#888", fontSize: 13, marginTop: 12 }}>You declined the hospital's request.</p>;

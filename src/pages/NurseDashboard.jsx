@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import {
-  fetchMyApplications, fetchOpenCoverRequests, applyToDuty, withdrawApplication,
+  fetchMyApplications, fetchOpenCoverRequests, applyToDuty, withdrawApplication, respondToOffer,
   applyForCover, withdrawCoverApplication, declineCover,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
@@ -74,6 +74,7 @@ function NurseDashboard() {
   const TABS = ["All", "Ward", "OT", "ICU", "Dialysis", "ER"];
 
   const filteredDuties = duties.filter(duty => {
+    if (applications[duty.id] === "offered") return true;
     const matchesDate = searchDate ? duty.date === searchDate : true;
     const matchesLocation = searchLocation
       ? duty.area?.toLowerCase().includes(searchLocation.toLowerCase())
@@ -105,7 +106,7 @@ function NurseDashboard() {
         <div className="cover-requests-section">
           <h2>🔄 Cover Needed</h2>
           <p className="subtitle">A booked colleague can't make it. Apply to cover — the hospital confirms the replacement.</p>
-          <div className="duties-grid">
+          <div className="duties-grid" style={{ gridTemplateColumns: "1fr" }}>
             {coverRequests.map((cr) => (
               <div key={cr.cover_request_id} className="duty-card cover-request-card">
                 <div className="cover-badge">Cover Needed</div>
@@ -165,8 +166,8 @@ function NurseDashboard() {
         filteredDuties.length === 0 ? (
           <p style={{ color: "#888" }}>No duties match your search. <span style={{ color: "#1e3a5f", cursor: "pointer" }} onClick={() => { setSearchDate(""); setSearchLocation(""); }}>Clear filters</span></p>
         ) : (
-          <div className="duties-grid">
-            {filteredDuties.map((duty) => (
+          <div className="duties-grid" style={{ gridTemplateColumns: "1fr" }}>
+            {[...filteredDuties].sort((a, b) => (applications[b.id] === "offered") - (applications[a.id] === "offered")).map((duty) => (
               <div key={duty.id} className="duty-card">
                 <div className="duty-header">
                   <h3>📍 {duty.area || "Bangalore"}</h3>
@@ -181,6 +182,9 @@ function NurseDashboard() {
                 </div>
                 <ApplyButton
                   status={applications[duty.id]}
+                  onAccept={async () => { const ok = await respondToOffer(duty.id, true); if (ok) alert("You\'re booked. The hospital\'s name, address and contact are in My Locums → Confirmed."); return ok; }}
+                  onDecline={() => respondToOffer(duty.id, false)}
+                  acceptText={`Accept this duty on ${formatDate(duty.date)}, ${duty.start_time}–${duty.end_time}?\n\nYou will be booked and must attend.`}
                   confirmText={`Apply for this duty in ${duty.area || "Bangalore"} on ${formatDate(duty.date)}?\n\nThe hospital reviews applicants and confirms one. You'll be notified if you're selected. Once confirmed, you are responsible for attending.`}
                   onApply={() => applyToDuty(duty.id)}
                   onWithdraw={() => withdrawApplication(duty.id)}
