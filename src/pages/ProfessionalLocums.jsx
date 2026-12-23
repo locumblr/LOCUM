@@ -109,7 +109,15 @@ function ProfessionalLocums({ role }) {
 
   const confirmed = booked.filter(d => !d.completed);
   const completed = booked.filter(d => d.completed);
-  const waiting = applied.filter(a => a.status === "applied" || a.status === "offered");
+  // Applied tab shows only live applications: the duty hasn't started and is
+  // either still open (waiting / last-minute request) or booked by someone else
+  // (the "stay alert for cover" message). Closed, declined and past ones drop off.
+  const isLive = (a) => new Date(a.starts_at) > new Date() && (
+    ((a.status === "applied" || a.status === "offered") && a.duty_status === "open") ||
+    (a.status === "not_selected" && a.duty_status === "confirmed"));
+  const liveApplied = applied.filter(isLive).sort((x, y) =>
+    (y.status === "offered") - (x.status === "offered") || new Date(x.starts_at) - new Date(y.starts_at));
+  const waiting = liveApplied.filter(a => a.status === "applied" || a.status === "offered");
 
   const tabs = [
     { key: "applied", label: "⏳ Applied", count: waiting.length },
@@ -152,14 +160,14 @@ function ProfessionalLocums({ role }) {
       {loading ? <p style={{ color: "#888" }}>Loading...</p> : <>
 
         {activeTab === "applied" && (
-          applied.length === 0 ? (
+          liveApplied.length === 0 ? (
             <div className="empty-state">
-              <p>You haven't applied for any open duties.</p>
+              <p>No live applications. Duties you apply for appear here until they're booked or start.</p>
               <button onClick={() => navigate(`/${role}/dashboard`)}>Browse Available Duties</button>
             </div>
           ) : (
-            <div className="duties-grid">
-              {applied.map((a) => {
+            <div className="duties-grid" style={{ gridTemplateColumns: "1fr" }}>
+              {liveApplied.map((a) => {
                 const left = timeLeft(new Date(a.pick_by));
                 const started = new Date(a.starts_at) <= new Date();
                 const offered = a.status === "offered";
@@ -207,10 +215,6 @@ function ProfessionalLocums({ role }) {
                       {a.status === "applied" && <button className="cover-btn" onClick={() => withdraw(a.duty_id)}>Withdraw Application</button>}
                     </>}
 
-                    {a.status === "declined" && (
-                      <div className="status-badge" style={{ background: "#f5f5f5", color: "#888" }}>You declined the hospital's last-minute request.</div>
-                    )}
-
                     {a.status === "not_selected" && a.duty_status === "confirmed" && (
                       <div className="status-badge" style={{ background: "#eef4fb", color: "#1e3a5f", lineHeight: 1.5, textAlign: "left" }}>
                         Thank you for applying. The hospital has selected a professional from the applicants.
@@ -219,9 +223,6 @@ function ProfessionalLocums({ role }) {
                       </div>
                     )}
 
-                    {(a.duty_status === "expired" || ((a.status === "applied" || offered) && started)) && a.status !== "declined" && (
-                      <div className="status-badge" style={{ background: "#f5f5f5", color: "#888" }}>This duty closed without a booking.</div>
-                    )}
                   </div>
                 );
               })}
@@ -236,7 +237,7 @@ function ProfessionalLocums({ role }) {
               <button onClick={() => navigate(`/${role}/dashboard`)}>Browse Available Duties</button>
             </div>
           ) : (
-            <div className="duties-grid">
+            <div className="duties-grid" style={{ gridTemplateColumns: "1fr" }}>
               {confirmed.map((duty) => {
                 const cover = coverByDuty[duty.id];
                 return (
@@ -277,7 +278,7 @@ function ProfessionalLocums({ role }) {
           completed.length === 0 ? (
             <div className="empty-state"><p>No completed duties yet.</p></div>
           ) : (
-            <div className="duties-grid">
+            <div className="duties-grid" style={{ gridTemplateColumns: "1fr" }}>
               {completed.map((duty) => (
                 <div key={duty.id} className="duty-card completed-card">
                   <div className="duty-header">
