@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
-import DutyApplicants from "../DutyApplicants";
+import DutyApplicants, { dutyEnd } from "../DutyApplicants";
 import { currentDepartment, signOutDepartment } from "../departmentSession";
 import "./HospitalDashboard.css";
 import QualificationPicker from "../QualificationPicker";
@@ -146,7 +146,8 @@ function DepartmentDashboard() {
     navigate("/department/login");
   };
 
-  const isPastDuty = (date) => new Date(date) < new Date();
+  // Review opens once the duty's end time has passed.
+  const isPastDuty = (duty) => dutyEnd(duty) <= new Date();
 
   const getStatusBadge = (duty) => {
     if (duty.completed) {
@@ -272,7 +273,7 @@ function DepartmentDashboard() {
                       onChange={() => fetchDuties(session)}
                     />
                   )}
-                  {duty.booking_status === "confirmed" && !duty.completed && isPastDuty(duty.date) && (
+                  {duty.booking_status === "confirmed" && !duty.completed && isPastDuty(duty) && (
                     <button className="review-btn" onClick={() => { setReviewingDuty(duty); setReviewStatus(""); setReviewComment(""); }}>
                       📝 Submit Review
                     </button>

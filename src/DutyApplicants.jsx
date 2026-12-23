@@ -17,6 +17,11 @@ const formatDeadline = (ts) =>
 // The 12-hour rule: a pick made before (start − 12h) is binding; after that the
 // professional may accept or decline.
 export const dutyStart = (d) => new Date(`${d.date}T${(d.start_time || "00:00").slice(0, 5)}:00+05:30`);
+// End of the duty; an end time at or before the start means it runs past midnight.
+export const dutyEnd = (d) => {
+  const end = new Date(`${d.date}T${(d.end_time || "23:59").slice(0, 5)}:00+05:30`);
+  return end <= dutyStart(d) ? new Date(end.getTime() + 24 * 3600 * 1000) : end;
+};
 export const pickBy = (d) => new Date(dutyStart(d).getTime() - 12 * 3600 * 1000);
 export const timeLeft = (until) => {
   const ms = until - Date.now();
@@ -102,6 +107,13 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
     supabase.rpc("get_duty_applicants", { p_duty_id: duty.id })
       .then(({ data }) => setExpiredApplicants((data || []).length));
   }, [duty.id, isExpired, paid]);
+
+  const [earlierApplicants, setEarlierApplicants] = useState(null);
+  useEffect(() => {
+    if (!isConfirmed || !cover) return;
+    supabase.rpc("get_duty_applicants", { p_duty_id: duty.id })
+      .then(({ data }) => setEarlierApplicants((data || []).filter(a => a.status !== "selected").length));
+  }, [duty.id, isConfirmed, cover]);
 
   useEffect(() => {
     if (isConfirmed) {
@@ -243,8 +255,10 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
       {cover && !duty.completed && (
         <div style={{ ...box, background: "#fff8e1" }}>
           <p style={{ fontWeight: 700, color: "#795500", margin: "0 0 4px" }}>🔁 Cover requested{cover.reason ? `: "${cover.reason}"` : ""}</p>
-          <p style={{ margin: "0 0 8px", color: "#795500" }}>
-            The professional above remains responsible until you confirm a replacement. {cover.applicants} {cover.applicants === 1 ? "applicant" : "applicants"} so far.
+          <p style={{ margin: "0 0 8px", color: "#795500", lineHeight: 1.6 }}>
+            <strong>Status:</strong> {cover.applicants > 0 ? "replacement available, confirm one below" : "waiting for a replacement"}<br />
+            {earlierApplicants != null && <>📣 {earlierApplicants} earlier {earlierApplicants === 1 ? "applicant" : "applicants"} notified; all matching {booked?.provider_type || "professional"}s can now see this duty<br /></>}
+            ✋ {cover.applicants} {cover.applicants === 1 ? "has" : "have"} accepted so far
           </p>
           {cover.applicants > 0 && !open && <button style={primaryBtn} onClick={() => setOpen(true)}>Review cover applicants</button>}
           {open && coverApplicants && (
