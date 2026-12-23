@@ -8,6 +8,7 @@ import {
 import ApplyButton from "../ApplyButton";
 import ProNotifications from "../ProNotifications";
 import PushPrompt from "../PushPrompt";
+import MyActiveDuties from "../MyActiveDuties";
 import useAutoRefresh from "../useAutoRefresh";
 import "./DoctorDashboard.css";
 import "./ProDashboard.css";
@@ -158,6 +159,7 @@ function DoctorDashboard() {
 
       <ProNotifications locumsPath="/doctor/locums" />
       <PushPrompt />
+      <MyActiveDuties locumsPath="/doctor/locums" />
 
       {appliedCount > 0 && (
         <div className="pd-notice">
