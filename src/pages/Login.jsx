@@ -26,10 +26,19 @@ function Login() {
 
     if (tokenHash && type === "recovery") {
       supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" })
-        .then(({ data, error }) => {
+        .then(({ error }) => {
           if (!error) setShowReset(true);
+          else setError("This reset link has expired or was already used. Tap Forgot Password to get a new one.");
+          window.history.replaceState(null, "", "/login");
         });
       return;
+    }
+
+    // Older links land with #...type=recovery; the Supabase client may have
+    // processed it (and fired PASSWORD_RECOVERY) before this page subscribed.
+    if (window.location.hash.includes("type=recovery")) setShowReset(true);
+    if (window.location.hash.includes("error_code=otp_expired")) {
+      setError("This reset link has expired or was already used. Tap Forgot Password to get a new one.");
     }
 
     // Also listen for PASSWORD_RECOVERY event (hash-based flow)
