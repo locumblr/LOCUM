@@ -8,7 +8,7 @@
 - **Backend:** Supabase Pro (upgraded 26 Dec 2026; daily backups, no pausing). Auth emails go through Resend custom SMTP; reset links use token_hash
 - **Hosting:** Vercel Pro (upgraded 22 Dec 2026, $20/mo; Hobby forbids commercial use)
 - **Email:** Resend API → `LOCUM <noreply@bookmylocum.com>` (code default; override with the `EMAIL_FROM` secret), reply-to `locum.blr@gmail.com`
-- **Domain:** GoDaddy (bookmylocum.com) — www CNAME still has invalid config in Vercel
+- **Domain:** GoDaddy (bookmylocum.com); apex redirects to www.bookmylocum.com on Vercel
 - **GitHub:** locumblr/LOCUM (private)
 - **Supabase project ID:** xdadenailnapeskzacyt
 
@@ -93,7 +93,7 @@ src/pages/
 - [x] GST registration (done)
 - [x] GST tax invoices + credit notes (built 18 Dec 2026)
 - [ ] Bank details + UPI QR to add to invoices once current account opened
-- [ ] www CNAME still showing invalid in Vercel (GoDaddy conflict)
+- [x] www CNAME fixed (verified 26 Dec 2026: apex redirects to www, both on Vercel with HTTPS)
 - [x] Razorpay integration (built; live test Dec 2026)
 - [ ] Play Store / App Store via Capacitor (future)
 - [ ] Trademark registration (future)
