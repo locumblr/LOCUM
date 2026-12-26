@@ -5,7 +5,7 @@
 
 ## Stack
 - **Frontend:** React + Vite (JSX, no TypeScript)
-- **Backend:** Supabase (auth, Postgres, storage, edge functions)
+- **Backend:** Supabase Pro (upgraded 26 Dec 2026; daily backups, no pausing). Auth emails go through Resend custom SMTP; reset links use token_hash
 - **Hosting:** Vercel Pro (upgraded 22 Dec 2026, $20/mo; Hobby forbids commercial use)
 - **Email:** Resend API → `LOCUM <noreply@bookmylocum.com>` (code default; override with the `EMAIL_FROM` secret), reply-to `locum.blr@gmail.com`
 - **Domain:** GoDaddy (bookmylocum.com) — www CNAME still has invalid config in Vercel
