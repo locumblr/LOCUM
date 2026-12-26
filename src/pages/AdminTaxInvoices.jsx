@@ -33,7 +33,7 @@ export default function AdminTaxInvoices() {
           Month&nbsp;
           <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
         </label>
-        <button onClick={() => setMonth("")} style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid #ccc", background: "white", cursor: "pointer" }}>All</button>
+        <button onClick={() => setMonth("")} style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid #ccc", background: "white", color: "#1e3a5f", fontWeight: 600, cursor: "pointer" }}>Show all months</button>
         <button onClick={() => downloadInvoicesCsv(shown, `locum-gst-${month || "all"}.csv`)} disabled={!shown.length}
           style={{ padding: "8px 16px", borderRadius: 8, border: "none", background: "#1e3a5f", color: "white", cursor: "pointer", fontWeight: 600 }}>
           ⬇ Download CSV (GST return)
