@@ -49,11 +49,16 @@ serve(async (req) => {
     );
     const { data: duty, error: dutyError } = await service
       .from("locum_duties")
-      .select("id, hospital_id, qualification, date, platform_fee, booking_status")
+      .select("id, hospital_id, qualification, date, start_time, platform_fee, booking_status")
       .eq("id", duty_id)
       .single();
     if (dutyError) throw dutyError;
     if (duty.booking_status !== "open") return json({ error: "This duty is no longer open." }, 409);
+    // Once a duty has started it can't be booked, so don't take a fee for it.
+    const start = new Date(`${duty.date}T${String(duty.start_time || "00:00").slice(0, 5)}:00+05:30`);
+    if (start <= new Date()) {
+      return json({ error: "This duty has already started, so it can no longer be booked. It will close shortly." }, 409);
+    }
 
     const amountPaise = Math.round(Number(duty.platform_fee) * 100);
     if (!(amountPaise > 0)) return json({ error: "This duty has no platform fee set." }, 400);
