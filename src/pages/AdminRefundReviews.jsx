@@ -28,11 +28,22 @@ function AdminRefundReviews() {
     setLoading(false);
   };
 
+  const rs = (paise) => `Rs.${(paise / 100).toLocaleString()}`;
+  // How the fee was paid: fully from LOCUM credit, part credit + part online, or online.
+  const split = (c) => {
+    const allCredit = c.razorpay_payment_id === "credit";
+    const credit = allCredit ? c.amount_paise : (c.credit_paise || 0);
+    return { allCredit, credit, online: c.amount_paise - credit };
+  };
+
   const resolve = async (claim, approve, resolution) => {
     const note = (notes[claim.claim_id] || "").trim();
     if (!note) { alert("Add a note explaining the decision. The hospital will see it."); return; }
     const action = !approve ? "Uphold the forfeit (no refund)"
-      : resolution === "credit" ? "Approve as credit for the next booking" : "Approve a cash refund";
+      : resolution === "credit" ? `Approve as credit: ${rs(claim.amount_paise)} added to the hospital's LOCUM credit`
+      : split(claim).credit > 0
+        ? `Approve refund: ${rs(split(claim).online)} back to the hospital's card/UPI and ${rs(split(claim).credit)} back to their LOCUM credit`
+        : `Approve a cash refund of ${rs(claim.amount_paise)} to the hospital's card/UPI`;
     if (!window.confirm(`${action}?`)) return;
     setBusy(claim.claim_id);
     const { error } = await supabase.rpc("resolve_refund_claim", {
@@ -79,8 +90,14 @@ function AdminRefundReviews() {
             <div key={c.claim_id} style={{ background: "white", borderRadius: 10, padding: 18, marginBottom: 16, boxShadow: "0 2px 8px rgba(0,0,0,0.06)", borderLeft: c.applicant_count > 1 ? "4px solid #e74c3c" : "4px solid #f39c12" }}>
               <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
                 <h3 style={{ margin: 0, color: "#1e3a5f" }}>{c.hospital_name}</h3>
-                <strong>Rs.{(c.amount_paise / 100).toLocaleString()}</strong>
+                <strong>{rs(c.amount_paise)}</strong>
               </div>
+              {split(c).credit > 0 && (
+                <p style={{ margin: "4px 0", fontSize: 13, color: "#555" }}>
+                  {split(c).allCredit ? "Paid fully from LOCUM credit"
+                    : `Paid ${rs(split(c).online)} online + ${rs(split(c).credit)} from LOCUM credit`}
+                </p>
+              )}
               <p style={{ color: "#555", margin: "6px 0" }}>
                 {c.qualification} duty on {c.duty_date} · {c.applicant_count} {c.applicant_count === 1 ? "applicant" : "applicants"} rejected
                 {c.applicant_count > 1 && <span style={{ color: "#c62828", fontWeight: 600 }}> — rejected every one of several applicants</span>}
@@ -108,8 +125,14 @@ function AdminRefundReviews() {
                   value={notes[c.claim_id] || ""} onChange={e => setNotes({ ...notes, [c.claim_id]: e.target.value })}
                   style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #ccd", fontFamily: "inherit", marginTop: 6 }} />
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-                  <button className="approve-btn" disabled={busy === c.claim_id} onClick={() => resolve(c, true, "credit")}>Approve as credit</button>
-                  <button className="approve-btn" disabled={busy === c.claim_id} onClick={() => resolve(c, true, "refund")}>Approve cash refund</button>
+                  <button className="approve-btn" disabled={busy === c.claim_id} onClick={() => resolve(c, true, "credit")}>Approve as credit ({rs(c.amount_paise)})</button>
+                  {!split(c).allCredit && (
+                    <button className="approve-btn" disabled={busy === c.claim_id} onClick={() => resolve(c, true, "refund")}>
+                      {split(c).credit > 0
+                        ? `Approve refund (${rs(split(c).online)} to card/UPI + ${rs(split(c).credit)} credit)`
+                        : `Approve cash refund (${rs(c.amount_paise)})`}
+                    </button>
+                  )}
                   <button className="reject-btn" disabled={busy === c.claim_id} onClick={() => resolve(c, false, null)}>Reject — fee forfeited</button>
                 </div>
               </> : (
