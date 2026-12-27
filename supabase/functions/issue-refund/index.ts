@@ -38,7 +38,7 @@ serve(async (req) => {
     if (!result.started) return json({ error: "A refund for this payment is already under way or done." }, 409);
     if (result.status === "failed") return json({ error: `Razorpay refused the refund: ${result.error}` }, 502);
     await sendTaxDocuments();
-    return json({ ok: true, refund_id: result.refund_id, status: result.status });
+    return json({ ok: true, refund_id: result.refund_id, status: result.status, amount_paise: result.amount_paise });
   } catch (err) {
     return json({ error: (err as Error).message }, 500);
   }

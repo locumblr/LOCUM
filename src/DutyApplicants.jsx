@@ -143,9 +143,13 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
 
   const fee = Math.round((duty.platform_fee || 0) * 100);
 
-  const pay = async () => {
+  // Credit smaller than the fee: use all of it and pay the rest (at least Rs.1) online.
+  const partialCredit = credit > 0 && credit < fee ? Math.min(credit, fee - 100) : 0;
+
+  const pay = async (useCredit = false) => {
+    if (useCredit && !window.confirm(`Use Rs.${(partialCredit / 100).toLocaleString()} of your LOCUM credit and pay the remaining Rs.${((fee - partialCredit) / 100).toLocaleString()} online?`)) return;
     setBusy(true);
-    const ok = await payPlatformFee(duty.id, payer);
+    const ok = await payPlatformFee(duty.id, payer, useCredit);
     setBusy(false);
     if (ok) { setOpen(true); onChange(); }
   };
@@ -312,12 +316,17 @@ function DutyApplicants({ duty, overview, cover, payer, canPay = true, onChange 
         </p>
         {canPay ? (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button style={primaryBtn} disabled={busy} onClick={pay}>
+            <button style={primaryBtn} disabled={busy} onClick={() => pay()}>
               {busy ? "Opening payment..." : `💳 Pay Rs.${(duty.platform_fee || 0).toLocaleString()} (incl. GST) to view applicants`}
             </button>
             {credit >= fee && fee > 0 && (
               <button style={softBtn} disabled={busy} onClick={payWithCredit}>
                 Use credit (Rs.{(credit / 100).toLocaleString()} available)
+              </button>
+            )}
+            {partialCredit > 0 && (
+              <button style={softBtn} disabled={busy} onClick={() => pay(true)}>
+                Use Rs.{(partialCredit / 100).toLocaleString()} credit + pay Rs.{((fee - partialCredit) / 100).toLocaleString()}
               </button>
             )}
           </div>

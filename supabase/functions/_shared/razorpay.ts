@@ -47,9 +47,10 @@ export const razorpay = async (path: string, body?: unknown) => {
   return data;
 };
 
-type PaymentRow = { id: string; duty_id: string; amount_paise: number; razorpay_payment_id: string };
+type PaymentRow = { id: string; duty_id: string; amount_paise: number; credit_paise: number; razorpay_payment_id: string };
 
-// Issues a full refund for one duty_payments row through Razorpay, if it is due
+// Refunds the Razorpay part of one duty_payments row (any part paid from LOCUM
+// credit is returned as credit by the database) through Razorpay, if it is due
 // one and nobody else is already doing it. Never throws: failures are recorded
 // on the row (and admins notified) so they can be retried.
 export const refundPayment = async (service: SupabaseClient, paymentRowId: string, reason: string) => {
@@ -58,16 +59,17 @@ export const refundPayment = async (service: SupabaseClient, paymentRowId: strin
   const pay = (claimed as PaymentRow[] | null)?.[0];
   if (!pay) return { started: false };
 
+  const amount = pay.amount_paise - (pay.credit_paise || 0);
   try {
     const refund = await razorpay(`/payments/${pay.razorpay_payment_id}/refund`, {
-      amount: pay.amount_paise,
+      amount,
       speed: "normal",
       notes: { duty_id: pay.duty_id, reason: reason.slice(0, 250) },
       receipt: `refund_${pay.id}`.slice(0, 40),
     });
     const status = refund.status === "processed" ? "processed" : refund.status === "failed" ? "failed" : "requested";
     await service.rpc("record_refund", { p_payment_id: pay.id, p_refund_id: refund.id, p_status: status, p_error: null });
-    return { started: true, refund_id: refund.id, status };
+    return { started: true, refund_id: refund.id, status, amount_paise: amount };
   } catch (err) {
     const message = (err as Error).message;
     await service.rpc("record_refund", { p_payment_id: pay.id, p_refund_id: null, p_status: "failed", p_error: message });
@@ -83,7 +85,7 @@ export const refundPayment = async (service: SupabaseClient, paymentRowId: strin
 export const applyPayment = async (service: SupabaseClient, orderId: string, paymentId: string) => {
   const { data: order, error: orderError } = await service
     .from("duty_payments")
-    .select("amount_paise")
+    .select("amount_paise, credit_paise")
     .eq("razorpay_order_id", orderId)
     .maybeSingle();
   if (orderError) throw orderError;
@@ -91,7 +93,7 @@ export const applyPayment = async (service: SupabaseClient, orderId: string, pay
 
   let payment = await razorpay(`/payments/${paymentId}`);
   if (payment.order_id !== orderId) throw new Error("Payment does not belong to this order.");
-  if (payment.amount !== order.amount_paise || payment.currency !== "INR") {
+  if (payment.amount !== order.amount_paise - (order.credit_paise || 0) || payment.currency !== "INR") {
     throw new Error("Payment amount does not match the platform fee.");
   }
   if (payment.status === "authorized") {

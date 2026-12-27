@@ -93,7 +93,7 @@ function Terms() {
               </ul>
             </li>
             <li>If no Professional is booked by the time the duty starts, the duty closes and the fee is not refunded, unless a refund review is pending or approved.</li>
-            <li>A credit note is issued for every refund or credit. LOCUM credit can only be used towards platform fees and cannot be withdrawn as cash.</li>
+            <li>A credit note is issued for every refund or credit. LOCUM credit can only be used towards platform fees and cannot be withdrawn as cash. If credit covers only part of a fee, the rest is paid online; if that fee is later refunded, the part paid online goes back to the original payment method and the part paid from credit goes back as credit.</li>
             <li>LOCUM may change its fees with reasonable notice. Changes do not affect fees already paid.</li>
           </ul>
         </section>

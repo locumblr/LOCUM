@@ -20,9 +20,11 @@ const loadCheckout = () => new Promise((resolve, reject) => {
 
 // Pays a duty's platform fee through Razorpay Checkout. Resolves true once the
 // server has verified Razorpay's signature and recorded the payment.
-export const payPlatformFee = async (dutyId, prefill = {}) => {
+// With useCredit, the hospital's LOCUM credit covers part of the fee and
+// Razorpay charges only the rest.
+export const payPlatformFee = async (dutyId, prefill = {}, useCredit = false) => {
   const { data: order, error } = await supabase.functions.invoke("create-payment-order", {
-    body: { duty_id: dutyId },
+    body: { duty_id: dutyId, use_credit: useCredit },
   });
   if (error) { alert(await functionErrorMessage(error)); return false; }
 

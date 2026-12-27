@@ -51,7 +51,7 @@ function AdminRefundReviews() {
     const { data, error } = await supabase.functions.invoke("issue-refund", { body: { claim_id: claim.claim_id } });
     setBusy(null);
     if (error) alert("Refund not sent: " + await functionErrorMessage(error));
-    else alert(`Refund of Rs.${(claim.amount_paise / 100).toLocaleString()} sent to Razorpay (${data.refund_id}). It reaches the hospital in 5–7 working days.`);
+    else alert(`Refund of Rs.${((data.amount_paise ?? claim.amount_paise) / 100).toLocaleString()} sent to Razorpay (${data.refund_id}). It reaches the hospital in 5–7 working days.`);
     if (refresh) fetchClaims(status);
   };
 
