@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { downloadTaxInvoice, rupees, GST_STATES, GSTIN_PATTERN } from "../taxInvoice";
+import { functionErrorMessage } from "../payments";
 import "./Profile.css";
 import "./ProProfile.css";
 
@@ -332,6 +333,24 @@ function Profile() {
     setPassword({ newPass: "", confirm: "" });
   };
 
+  // Permanently deletes the account (required by the app stores). The server
+  // refuses while there are unfinished bookings or payments and says why.
+  const [deleting, setDeleting] = useState(false);
+  const deleteAccount = async () => {
+    const what = role === "hospital"
+      ? "Your hospital profile, department logins and documents are erased, open duties without a paid fee are closed, and any unused LOCUM credit lapses."
+      : "Your profile, registration details and certificates are erased and any applications you have open are withdrawn.";
+    if (!window.confirm(`Delete your LOCUM account permanently?\n\n${what}\n\nThis can't be undone. Tax invoices and an anonymous duty history are kept as the law requires.`)) return;
+    if ((window.prompt('Type DELETE to confirm') || "").trim().toUpperCase() !== "DELETE") return;
+    setDeleting(true);
+    const { error } = await supabase.functions.invoke("delete-account", { body: {} });
+    setDeleting(false);
+    if (error) { alert(await functionErrorMessage(error)); return; }
+    await supabase.auth.signOut();
+    alert("Your account has been deleted.");
+    navigate("/");
+  };
+
   const logout = async () => {
     await supabase.auth.signOut();
     navigate("/");
@@ -392,7 +411,7 @@ function Profile() {
         {[
           { key: "personal", icon: "👤", label: "Personal" },
           ...(providerTable ? [{ key: "qualification", icon: "🎓", label: "Qualifications" }] : []),
-          { key: "password", icon: "🔒", label: "Password" },
+          { key: "password", icon: "🔒", label: "Account" },
           { key: "history", icon: "🗓️", label: "Duty History", onOpen: fetchHistory },
           ...(role === "hospital" ? [
             { key: "payments", icon: "💳", label: "Payments" },
@@ -575,6 +594,21 @@ function Profile() {
           </div>
           <button type="submit" className="save-btn">Change Password</button>
         </form>
+      )}
+      {activeTab === "password" && (
+        <div className="profile-form" style={{ marginTop: 16, border: "1px solid #f5c2c0", background: "#fff6f5" }}>
+          <h3 style={{ margin: "0 0 6px", color: "#b3261e" }}>Delete account</h3>
+          <p style={{ margin: "0 0 12px", color: "#555", lineHeight: 1.5 }}>
+            Permanently delete your LOCUM account and personal details.
+            {role === "hospital"
+              ? " You can do this once your booked duties are over and no fee or refund is pending."
+              : " You can do this once you have no upcoming booked duties."}
+          </p>
+          <button type="button" onClick={deleteAccount} disabled={deleting}
+            style={{ padding: "10px 18px", borderRadius: 8, border: "1px solid #b3261e", background: "white", color: "#b3261e", fontWeight: 600, cursor: "pointer" }}>
+            {deleting ? "Deleting..." : "🗑️ Delete my account"}
+          </button>
+        </div>
       )}
 
       {/* ── PAYMENTS ── */}

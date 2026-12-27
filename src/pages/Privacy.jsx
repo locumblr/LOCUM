@@ -95,7 +95,7 @@ function Privacy() {
 
         <section>
           <h2>8. Data Retention</h2>
-          <p>We retain your personal data for as long as your account is active. If you request account deletion, we will delete your personal data within 30 days, except where we are required to retain it for legal purposes. Completed duty records and billing data may be retained for audit and legal compliance purposes.</p>
+          <p>We retain your personal data for as long as your account is active. You can delete your account at any time from Profile → Account → Delete my account, or by emailing locum.blr@gmail.com. Deletion erases your name, contact details, registration details and uploaded certificates straight away and permanently disables your login. Duty records are kept in anonymous form, and tax invoices and payment records are retained as required by GST and tax law.</p>
         </section>
 
         <section>

@@ -36,3 +36,7 @@ verify_jwt = true
 [functions.email-tax-documents]
 enabled = true
 verify_jwt = true
+
+[functions.delete-account]
+enabled = true
+verify_jwt = true
