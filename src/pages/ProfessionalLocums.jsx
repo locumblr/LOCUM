@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
-import { withdrawApplication } from "../applications";
+import { withdrawApplication, proPay } from "../applications";
 import "./DoctorLocums.css";
 import useAutoRefresh from "../useAutoRefresh";
 import { timeLeft } from "../DutyApplicants";
@@ -17,7 +17,7 @@ const formatDate = (dateStr) => {
   return `${monthName} ${day}${suffix}, ${year}`;
 };
 
-const DUTY_COLUMNS = "id, date, start_time, end_time, qualification, pay, gross_pay, notes, area, duty_type, booking_status, completed, review_status, review_comment";
+const DUTY_COLUMNS = "id, date, start_time, end_time, qualification, doctor_pay, notes, area, duty_type, booking_status, completed, review_status, review_comment";
 
 // "My Locums" for doctors, nurses and technicians: applications waiting on a
 // hospital, confirmed bookings (hospital revealed, cover requests), and history.
@@ -244,7 +244,7 @@ function ProfessionalLocums({ role }) {
                   <div key={duty.id} className="duty-card confirmed">
                     <div className="duty-header">
                       <h3>{hospitalByDuty[duty.id]?.hospital_name || "Hospital"}</h3>
-                      <span className="pay">Rs.{(duty.gross_pay || duty.pay || 0).toLocaleString()}</span>
+                      <span className="pay">Rs.{proPay(duty).toLocaleString()}</span>
                     </div>
                     <div className="duty-details">
                       {hospitalDetails(duty)}
@@ -284,7 +284,7 @@ function ProfessionalLocums({ role }) {
                 <div key={duty.id} className="duty-card completed-card">
                   <div className="duty-header">
                     <h3>{hospitalByDuty[duty.id]?.hospital_name || "Hospital"}</h3>
-                    <span className="pay">Rs.{(duty.gross_pay || duty.pay || 0).toLocaleString()}</span>
+                    <span className="pay">Rs.{proPay(duty).toLocaleString()}</span>
                   </div>
                   <div className="duty-details">
                     <p>📍 {hospitalByDuty[duty.id]?.address || duty.area || "—"}</p>

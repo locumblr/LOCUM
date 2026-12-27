@@ -50,7 +50,7 @@ serve(async (req) => {
 
     const { data: duty, error: dutyError } = await service
       .from("locum_duties")
-      .select("id, hospital_id, date, start_time, end_time, qualification, gross_pay, pay, area, duty_type, booking_status")
+      .select("id, hospital_id, date, start_time, end_time, qualification, gross_pay, pay, doctor_pay, area, duty_type, booking_status")
       .eq("id", duty_id)
       .single();
     if (dutyError || !duty) return json({ error: "Duty not found" }, 404);
@@ -67,7 +67,8 @@ serve(async (req) => {
     const { data: targets, error: targetError } = await service.rpc("get_push_targets", { p_duty_id: duty.id });
     if (targetError) throw targetError;
 
-    const pay = Number(duty.gross_pay || duty.pay || 0).toLocaleString("en-IN");
+    // Professionals see their 80% share only, never the posted total.
+    const pay = Number(duty.doctor_pay ?? Math.round(Number(duty.gross_pay || duty.pay || 0) * 0.8)).toLocaleString("en-IN");
     const kind = duty.duty_type === "consultation" ? "consultation" : "duty";
     const payload = JSON.stringify({
       title: `New ${duty.qualification} ${kind}`,

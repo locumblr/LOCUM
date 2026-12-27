@@ -494,16 +494,16 @@ function HospitalDashboard() {
           </div>
 
           <div style={fieldStyle}>
-            <label style={labelStyle}>Fee per Consultation (Rs.)</label>
+            <label style={labelStyle}>Total budget per consultation (Rs., incl. LOCUM fee)</label>
             <input name="pay" type="number" placeholder="e.g. 2000" value={consultForm.pay} onChange={handleConsult} style={inputStyle} />
             {consultForm.pay && parseFloat(consultForm.pay) > 0 && (
               <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ background: "#e8f5e9", color: "#2e7d32", padding: "10px 14px", borderRadius: 8, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
-                  <span>👨‍⚕️ Specialist receives (total 3 sessions)</span>
-                  <span>Rs.{(parseFloat(consultForm.pay) * 3).toLocaleString()}</span>
+                  <span>👨‍⚕️ Specialist is shown and paid (80%, 3 sessions)</span>
+                  <span>Rs.{(parseFloat(consultForm.pay) * 3 - Math.round(parseFloat(consultForm.pay) * 3 * 0.2)).toLocaleString()}</span>
                 </div>
                 <div style={{ background: "#e3f2fd", color: "#1565c0", padding: "10px 14px", borderRadius: 8, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
-                  <span>🏢 Platform fee (20%, incl. GST)</span>
+                  <span>🏢 LOCUM platform fee (20%, incl. GST, paid upfront)</span>
                   <span>Rs.{Math.round(parseFloat(consultForm.pay) * 3 * 0.2).toLocaleString()}</span>
                 </div>
               </div>
@@ -569,16 +569,16 @@ function HospitalDashboard() {
           </div>
 
           <div style={fieldStyle}>
-            <label style={labelStyle}>Pay to Technician (Rs.)</label>
+            <label style={labelStyle}>Total duty budget (Rs., incl. LOCUM fee)</label>
             <input name="pay" type="number" placeholder="e.g. 3000" required onChange={handleTech} value={techForm.pay} style={inputStyle} />
             {techForm.pay && parseFloat(techForm.pay) > 0 && (
               <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ background: "#e8f5e9", color: "#2e7d32", padding: "10px 14px", borderRadius: 8, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
-                  <span>🔬 Technician receives</span>
-                  <span>Rs.{parseFloat(techForm.pay).toLocaleString()}</span>
+                  <span>🔬 Technician is shown and paid (80%)</span>
+                  <span>Rs.{(parseFloat(techForm.pay) - Math.round(parseFloat(techForm.pay) * 0.2)).toLocaleString()}</span>
                 </div>
                 <div style={{ background: "#e0f2f1", color: "#00695c", padding: "10px 14px", borderRadius: 8, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
-                  <span>🏢 Platform fee (20%, incl. GST)</span>
+                  <span>🏢 LOCUM platform fee (20%, incl. GST, paid upfront)</span>
                   <span>Rs.{Math.round(parseFloat(techForm.pay) * 0.2).toLocaleString()}</span>
                 </div>
               </div>
@@ -666,16 +666,16 @@ function HospitalDashboard() {
           </div>
 
           <div style={fieldStyle}>
-            <label style={labelStyle}>Pay to {showForm === "nurse" ? "Nurse" : "Doctor"} (Rs.)</label>
+            <label style={labelStyle}>Total duty budget (Rs., incl. LOCUM fee)</label>
             <input name="pay" type="number" placeholder="e.g. 10000" required onChange={handle} value={form.pay} style={inputStyle} />
             {form.pay && parseFloat(form.pay) > 0 && (
               <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ background: "#e8f5e9", color: "#2e7d32", padding: "10px 14px", borderRadius: 8, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
-                  <span>👨‍⚕️ {showForm === "nurse" ? "Nurse" : "Doctor"} receives</span>
-                  <span>Rs.{parseFloat(form.pay).toLocaleString()}</span>
+                  <span>👨‍⚕️ {showForm === "nurse" ? "Nurse" : "Doctor"} is shown and paid (80%)</span>
+                  <span>Rs.{(parseFloat(form.pay) - Math.round(parseFloat(form.pay) * 0.2)).toLocaleString()}</span>
                 </div>
                 <div style={{ background: "#e3f2fd", color: "#1565c0", padding: "10px 14px", borderRadius: 8, fontSize: 13, display: "flex", justifyContent: "space-between" }}>
-                  <span>🏢 Platform fee (20%, incl. GST)</span>
+                  <span>🏢 LOCUM platform fee (20%, incl. GST, paid upfront)</span>
                   <span>Rs.{Math.round(parseFloat(form.pay) * 0.2).toLocaleString()}</span>
                 </div>
               </div>

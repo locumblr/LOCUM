@@ -37,3 +37,7 @@ export const applyForCover = (coverRequestId) => run("apply_for_cover", { p_cove
 export const withdrawCoverApplication = (coverRequestId) =>
   run("withdraw_cover_application", { p_cover_request_id: coverRequestId });
 export const respondToOffer = (dutyId, accept) => run("respond_to_offer", { p_duty_id: dutyId, p_accept: accept });
+
+// What a professional is shown and paid: the posted total minus LOCUM's 20%
+// (stored as doctor_pay). Professionals never see the total or the fee.
+export const proPay = (d) => Number(d?.doctor_pay ?? Math.round(Number(d?.gross_pay ?? d?.pay ?? 0) * 0.8));

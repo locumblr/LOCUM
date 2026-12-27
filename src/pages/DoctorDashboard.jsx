@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import {
-  fetchMyApplications, fetchOpenCoverRequests, applyToDuty, withdrawApplication, respondToOffer,
+  fetchMyApplications, fetchOpenCoverRequests, applyToDuty, withdrawApplication, respondToOffer, proPay,
   applyForCover, withdrawCoverApplication, declineCover,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
@@ -80,7 +80,7 @@ function DoctorDashboard() {
   };
 
   // Open duties only carry the area; the hospital is revealed once a booking is confirmed.
-  const DUTY_COLUMNS = "id, date, start_time, end_time, qualification, qualifications, pay, gross_pay, notes, area, duty_type";
+  const DUTY_COLUMNS = "id, date, start_time, end_time, qualification, qualifications, doctor_pay, notes, area, duty_type";
 
   const fetchDuties = async (qualifications, quiet = false) => {
     if (!quiet) setLoading(true);
@@ -249,7 +249,7 @@ function DoctorDashboard() {
               <div key={duty.id} className="duty-card">
                 <div className="duty-header">
                   <h3>📍 {duty.area || "Bangalore"}</h3>
-                  <span className="pay">Rs.{(duty.gross_pay || duty.pay).toLocaleString()}</span>
+                  <span className="pay">Rs.{proPay(duty).toLocaleString()}</span>
                 </div>
                 <div className="duty-details">
                   <p>📅 {formatDate(duty.date)}</p>
@@ -294,8 +294,8 @@ function DoctorDashboard() {
                 <div className="duty-header">
                   <h3>📍 {duty.area || "Bangalore"}</h3>
                   <div style={{ textAlign: "right" }}>
-                    <div className="pay" style={{ fontSize: 15 }}>Rs.{(duty.gross_pay || (duty.pay * 3)).toLocaleString()}</div>
-                    <div style={{ fontSize: 11, color: "#888" }}>Rs.{(duty.pay || 0).toLocaleString()} × 3 sessions</div>
+                    <div className="pay" style={{ fontSize: 15 }}>Rs.{proPay(duty).toLocaleString()}</div>
+                    <div style={{ fontSize: 11, color: "#888" }}>Rs.{Math.round(proPay(duty) / 3).toLocaleString()} × 3 sessions</div>
                   </div>
                 </div>
                 <div className="duty-details">

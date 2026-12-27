@@ -48,7 +48,7 @@ serve(async (req) => {
       .select("id, duty_id, provider_id, provider_type, status, updated_at").eq("id", application_id).single();
     if (!app) return json({ error: "Not found" }, 404);
     const { data: duty } = await service.from("locum_duties")
-      .select("id, hospital_id, date, start_time, end_time, qualification, gross_pay, pay, duty_type").eq("id", app.duty_id).single();
+      .select("id, hospital_id, date, start_time, end_time, qualification, gross_pay, pay, doctor_pay, duty_type").eq("id", app.duty_id).single();
     if (!duty) return json({ error: "Not found" }, 404);
 
     const { data: myHospital } = await asUser.rpc("my_hospital_id");
@@ -92,7 +92,8 @@ serve(async (req) => {
     // Email with the hospital's details.
     if (RESEND_API_KEY && pro?.email) {
       const salutation = app.provider_type === "doctor" ? `Dr. ${pro.last_name || pro.first_name}` : pro.first_name;
-      const pay = Number(duty.gross_pay || duty.pay || 0).toLocaleString("en-IN");
+      // Professionals see their 80% share only, never the posted total.
+    const pay = Number(duty.doctor_pay ?? Math.round(Number(duty.gross_pay || duty.pay || 0) * 0.8)).toLocaleString("en-IN");
       const row = (k: string, v: unknown) => v ? `<tr><td style="padding:6px 12px 6px 0;color:#777">${k}</td><td style="padding:6px 0;color:#1e3a5f;font-weight:600">${esc(v)}</td></tr>` : "";
       const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px">
         <h1 style="color:#1e3a5f;margin:0 0 4px">LOCUM</h1>

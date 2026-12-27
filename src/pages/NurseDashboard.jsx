@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import {
-  fetchMyApplications, fetchOpenCoverRequests, applyToDuty, withdrawApplication, respondToOffer,
+  fetchMyApplications, fetchOpenCoverRequests, applyToDuty, withdrawApplication, respondToOffer, proPay,
   applyForCover, withdrawCoverApplication, declineCover,
 } from "../applications";
 import ApplyButton from "../ApplyButton";
@@ -61,7 +61,7 @@ function NurseDashboard() {
     if (!quiet) setLoading(true);
     const { data, error } = await supabase
       .from("locum_duties")
-      .select("id, date, start_time, end_time, qualification, pay, gross_pay, notes, area")
+      .select("id, date, start_time, end_time, qualification, doctor_pay, notes, area")
       .eq("duty_type", "nurse")
       .eq("booking_status", "open")
       .gte("date", new Date().toISOString().split("T")[0])
@@ -173,7 +173,7 @@ function NurseDashboard() {
               <div key={duty.id} className="duty-card">
                 <div className="duty-header">
                   <h3>📍 {duty.area || "Bangalore"}</h3>
-                  <span className="pay">Rs.{(duty.gross_pay || duty.pay).toLocaleString()}</span>
+                  <span className="pay">Rs.{proPay(duty).toLocaleString()}</span>
                 </div>
                 <div className="duty-details">
                   <p>📅 {formatDate(duty.date)}</p>
