@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import './native.js'
 
 // Browsers change a focused number field's value when you scroll over it, which
 // silently altered pay amounts. Drop focus instead, so the page just scrolls and

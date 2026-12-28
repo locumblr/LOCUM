@@ -1,4 +1,27 @@
+import { Capacitor } from "@capacitor/core";
+import { PushNotifications } from "@capacitor/push-notifications";
 import { supabase } from "./supabaseClient";
+
+// Inside the LOCUM Android/iOS app alerts come through Firebase, not Web Push.
+export const isNativeApp = () => Capacitor.isNativePlatform();
+
+// Registers this phone with Firebase and saves its token for the alert functions.
+const registerNative = () => new Promise((resolve, reject) => {
+  PushNotifications.removeAllListeners().then(async () => {
+    await PushNotifications.addListener("registration", async ({ value }) => {
+      const { error } = await supabase.rpc("save_push_subscription", {
+        p_subscription: { fcm_token: value, platform: Capacitor.getPlatform() },
+      });
+      if (error) reject(error); else resolve("on");
+    });
+    await PushNotifications.addListener("registrationError", (err) => reject(new Error(err.error || "Registration failed")));
+    await PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
+      const url = notification?.data?.url;
+      if (url && url.startsWith("/")) window.location.href = url;
+    });
+    await PushNotifications.register();
+  });
+});
 
 // LOCUM's public VAPID key. The matching private key lives only in the
 // VAPID_PRIVATE_KEY Supabase secret used by the send-push function.
@@ -17,6 +40,13 @@ export const isInstalled = () =>
 
 // "unsupported" | "install-first" (iPhone browser tab) | "denied" | "on" | "off"
 export const getPushState = async () => {
+  if (isNativeApp()) {
+    const { receive } = await PushNotifications.checkPermissions();
+    if (receive === "denied") return "denied";
+    if (receive !== "granted") return "off";
+    registerNative().catch((err) => console.error("push register", err)); // keeps the token current
+    return "on";
+  }
   if (isIOS() && !isInstalled()) return "install-first";
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "unsupported";
   if (Notification.permission === "denied") return "denied";
@@ -31,6 +61,11 @@ export const getPushState = async () => {
 
 // Must be called from a tap: iOS only shows the permission prompt then.
 export const enablePush = async () => {
+  if (isNativeApp()) {
+    const { receive } = await PushNotifications.requestPermissions();
+    if (receive !== "granted") return receive === "denied" ? "denied" : "off";
+    return registerNative();
+  }
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return permission === "denied" ? "denied" : "off";
   const reg = await navigator.serviceWorker.ready;

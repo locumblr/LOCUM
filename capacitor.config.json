@@ -1,0 +1,22 @@
+{
+  "appId": "com.bookmylocum.app",
+  "appName": "LOCUM",
+  "webDir": "dist",
+  "server": {
+    "url": "https://www.bookmylocum.com",
+    "allowNavigation": ["www.bookmylocum.com", "bookmylocum.com", "*.razorpay.com"]
+  },
+  "android": {
+    "backgroundColor": "#FAF9F7"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#FAF9F7",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import webpush from "npm:web-push@3.6.7";
+import { pushConfigured, sendAlerts } from "../_shared/push.ts";
 
 // Push alert to matching professionals when a booked professional asks for
 // cover. Only the professional who made the request may trigger it, once, within
@@ -14,9 +14,6 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status });
 
-const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
-const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
-const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:locum.blr@gmail.com";
 
 const formatDate = (d: string) => {
   const [y, m, day] = d.split("-").map(Number);
@@ -26,8 +23,7 @@ const formatDate = (d: string) => {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
-    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return json({ error: "Push is not configured" }, 503);
-    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+    if (!pushConfigured()) return json({ error: "Push is not configured" }, 503);
 
     const { cover_request_id } = await req.json();
     if (!cover_request_id) return json({ error: "cover_request_id is required" }, 400);
@@ -49,23 +45,12 @@ serve(async (req) => {
     const { data: targets, error } = await service.rpc("get_cover_push_targets", { p_cover_request_id: cr.id });
     if (error) throw error;
 
-    const payload = JSON.stringify({
+    const { sent } = await sendAlerts(service, targets || [], {
       title: `🔁 Cover needed: ${duty?.qualification ?? "duty"}`,
       body: `📍 ${duty?.area || "Bangalore"} · ${duty ? formatDate(duty.date) : ""}, ${duty?.start_time ?? ""}–${duty?.end_time ?? ""} · Accept it on your dashboard`,
       url: "/",
       tag: `cover-${cr.id}`,
-    });
-    let sent = 0;
-    const gone: string[] = [];
-    await Promise.all((targets || []).map(async (t: { endpoint: string; subscription: webpush.PushSubscription }) => {
-      try { await webpush.sendNotification(t.subscription, payload, { TTL: 43200, urgency: "high" }); sent++; }
-      catch (err) {
-        const code = (err as { statusCode?: number }).statusCode;
-        if (code === 404 || code === 410) gone.push(t.endpoint);
-        else console.error("push failed", code, (err as Error).message);
-      }
-    }));
-    if (gone.length) await service.from("web_push_subscriptions").delete().in("endpoint", gone);
+    }, 43200);
     return json({ sent });
   } catch (err) {
     console.error("notify-cover", (err as Error).message);

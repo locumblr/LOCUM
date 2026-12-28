@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import webpush from "npm:web-push@3.6.7";
+import { pushConfigured, sendAlerts } from "../_shared/push.ts";
 
 // Tells a professional they have been selected for a duty: a push message to
 // each of their devices and an email with the hospital's details. Called by the
@@ -16,9 +16,6 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status });
 
-const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
-const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
-const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:locum.blr@gmail.com";
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const EMAIL_FROM = Deno.env.get("EMAIL_FROM") ?? "LOCUM <noreply@bookmylocum.com>";
 
@@ -65,27 +62,15 @@ serve(async (req) => {
     const when = `${formatDate(duty.date)}, ${formatTime(duty.start_time)}–${formatTime(duty.end_time)}`;
     const result: Record<string, unknown> = {};
 
-    // Push to every device the professional enabled alerts on.
-    if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
-      webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+    // Push to every device the professional enabled alerts on (browser or app).
+    if (pushConfigured()) {
       const { data: subs } = await service.from("web_push_subscriptions").select("endpoint, subscription").eq("user_id", app.provider_id);
-      const payload = JSON.stringify({
+      const { sent } = await sendAlerts(service, subs || [], {
         title: offer ? "⏰ Last-minute duty request — accept or decline" : "✅ You're confirmed for a duty",
         body: `${duty.qualification} · ${hospital?.hospital_name ?? "Hospital"} · ${when}`,
         url: locumsPath,
         tag: `confirmed-${duty.id}`,
       });
-      let sent = 0;
-      const gone: string[] = [];
-      await Promise.all((subs || []).map(async (s: { endpoint: string; subscription: webpush.PushSubscription }) => {
-        try { await webpush.sendNotification(s.subscription, payload, { TTL: 86400, urgency: "high" }); sent++; }
-        catch (err) {
-          const code = (err as { statusCode?: number }).statusCode;
-          if (code === 404 || code === 410) gone.push(s.endpoint);
-          else console.error("push failed", code, (err as Error).message);
-        }
-      }));
-      if (gone.length) await service.from("web_push_subscriptions").delete().in("endpoint", gone);
       result.push_sent = sent;
     }
 
