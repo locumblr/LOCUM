@@ -9,6 +9,7 @@ import ApplyButton from "../ApplyButton";
 import ProNotifications from "../ProNotifications";
 import PushPrompt from "../PushPrompt";
 import MyActiveDuties from "../MyActiveDuties";
+import HowItWorks from "../HowItWorks";
 import useAutoRefresh from "../useAutoRefresh";
 import "./DoctorDashboard.css";
 import "./ProDashboard.css";
@@ -159,6 +160,7 @@ function DoctorDashboard() {
 
       <ProNotifications locumsPath="/doctor/locums" />
       <PushPrompt />
+      <HowItWorks type="doctor" profilePath="/doctor/profile" />
       <MyActiveDuties locumsPath="/doctor/locums" />
 
       {appliedCount > 0 && (

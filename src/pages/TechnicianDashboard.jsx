@@ -9,6 +9,7 @@ import ApplyButton from "../ApplyButton";
 import ProNotifications from "../ProNotifications";
 import PushPrompt from "../PushPrompt";
 import MyActiveDuties from "../MyActiveDuties";
+import HowItWorks from "../HowItWorks";
 import useAutoRefresh from "../useAutoRefresh";
 import "./NurseDashboard.css";
 
@@ -99,6 +100,7 @@ function TechnicianDashboard() {
 
       <ProNotifications locumsPath="/technician/locums" />
       <PushPrompt />
+      <HowItWorks type="technician" profilePath="/technician/profile" />
       <MyActiveDuties locumsPath="/technician/locums" />
 
       {coverRequests.length > 0 && (
