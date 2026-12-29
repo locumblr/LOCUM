@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "855870238598",
+    "project_id": "locum-714f2",
+    "storage_bucket": "locum-714f2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:855870238598:android:cac42fb0609627e7c48607",
+        "android_client_info": {
+          "package_name": "com.bookmylocum.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC3X05sR7Z1eMAsXp7dwMke6g7zRE5OTgQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
