@@ -5,10 +5,15 @@ import { supabase } from "./supabaseClient";
 // Inside the LOCUM Android/iOS app alerts come through Firebase, not Web Push.
 export const isNativeApp = () => Capacitor.isNativePlatform();
 
+// This phone's Firebase token, and whether the user switched alerts off here.
+const TOKEN_KEY = "locum-fcm-token";
+const OFF_KEY = "locum-push-off";
+
 // Registers this phone with Firebase and saves its token for the alert functions.
 const registerNative = () => new Promise((resolve, reject) => {
   PushNotifications.removeAllListeners().then(async () => {
     await PushNotifications.addListener("registration", async ({ value }) => {
+      localStorage.setItem(TOKEN_KEY, value);
       const { error } = await supabase.rpc("save_push_subscription", {
         p_subscription: { fcm_token: value, platform: Capacitor.getPlatform() },
       });
@@ -43,7 +48,7 @@ export const getPushState = async () => {
   if (isNativeApp()) {
     const { receive } = await PushNotifications.checkPermissions();
     if (receive === "denied") return "denied";
-    if (receive !== "granted") return "off";
+    if (receive !== "granted" || localStorage.getItem(OFF_KEY) === "1") return "off";
     registerNative().catch((err) => console.error("push register", err)); // keeps the token current
     return "on";
   }
@@ -64,8 +69,10 @@ export const enablePush = async () => {
   if (isNativeApp()) {
     const { receive } = await PushNotifications.requestPermissions();
     if (receive !== "granted") return receive === "denied" ? "denied" : "off";
+    localStorage.removeItem(OFF_KEY);
     return registerNative();
   }
+  localStorage.removeItem(OFF_KEY);
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return permission === "denied" ? "denied" : "off";
   const reg = await navigator.serviceWorker.ready;
@@ -83,6 +90,29 @@ export const enablePush = async () => {
   if (error) throw error;
   return "on";
 };
+
+// Stops alerts on this device only (other phones and browsers keep theirs).
+export const disablePush = async () => {
+  localStorage.setItem(OFF_KEY, "1");
+  if (isNativeApp()) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) await supabase.rpc("delete_push_subscription", { p_endpoint: "fcm:" + token });
+    await PushNotifications.removeAllListeners();
+    await PushNotifications.unregister().catch(() => {});
+    localStorage.removeItem(TOKEN_KEY);
+    return "off";
+  }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    await supabase.rpc("delete_push_subscription", { p_endpoint: sub.endpoint });
+    await sub.unsubscribe();
+  }
+  return "off";
+};
+
+// True when the user switched alerts off in Profile, so the dashboard card stops asking.
+export const pushTurnedOff = () => localStorage.getItem(OFF_KEY) === "1";
 
 // Called after a hospital or department posts a duty. Fire-and-forget: the
 // server works out who matches and sends each duty at most once.

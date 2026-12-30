@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getPushState, enablePush } from "./push";
+import { getPushState, enablePush, pushTurnedOff } from "./push";
 import "./PushPrompt.css";
 
 // Card on the professionals' dashboards that turns on new-duty alerts. Asks only
@@ -7,7 +7,7 @@ import "./PushPrompt.css";
 export default function PushPrompt() {
   const [state, setState] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [hidden, setHidden] = useState(() => sessionStorage.getItem("push-prompt-hidden") === "1");
+  const [hidden, setHidden] = useState(() => sessionStorage.getItem("push-prompt-hidden") === "1" || pushTurnedOff());
 
   useEffect(() => { getPushState().then(setState).catch(() => setState("unsupported")); }, []);
 

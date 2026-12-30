@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { downloadTaxInvoice, rupees, GST_STATES, GSTIN_PATTERN } from "../taxInvoice";
 import { functionErrorMessage } from "../payments";
+import PushSettings from "../PushSettings";
 import "./Profile.css";
 import "./ProProfile.css";
 
@@ -582,6 +583,7 @@ function Profile() {
       )}
 
       {/* ── PASSWORD ── */}
+      {activeTab === "password" && role && role !== "hospital" && <PushSettings />}
       {activeTab === "password" && (
         <form onSubmit={savePassword} className="profile-form">
           <div className="form-group">
