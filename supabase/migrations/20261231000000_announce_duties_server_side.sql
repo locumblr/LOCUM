@@ -1,7 +1,7 @@
 -- New-duty alerts are sent by the database, not the hospital's browser.
 -- Until now the browser asked send-push to announce a duty after posting it,
--- and an alert was lost whenever that request never left the browser (seen
--- on 31 Dec 2026). Now every new open duty queues the call itself, through
+-- so an alert was late or lost whenever the browser held or dropped that
+-- request (on 31 Dec 2026 Safari held it until the "Duty posted" pop-up closed). Now every new open duty queues the call itself, through
 -- pg_net, once the insert commits. send-push still announces each duty once
 -- (duty_push_log), so the browser's own call, if it arrives, does nothing.
 
