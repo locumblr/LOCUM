@@ -12,6 +12,8 @@ export type Device = { endpoint: string; subscription: Record<string, unknown> }
 const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
 const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:locum.blr@gmail.com";
+// Android notification channel created by the app (src/native.js): high importance, so alerts pop down.
+const DUTY_CHANNEL = "duty_alerts";
 if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 
 export const pushConfigured = () => Boolean((VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) || Deno.env.get("FIREBASE_SERVICE_ACCOUNT"));
@@ -69,7 +71,7 @@ const sendFcm = async (token: string, alert: Alert, ttlSeconds: number) => {
         token,
         notification: { title: alert.title, body: alert.body },
         data: { url: alert.url || "/", tag: alert.tag || "" },
-        android: { priority: "HIGH", ttl: `${ttlSeconds}s`, notification: { tag: alert.tag || undefined } },
+        android: { priority: "HIGH", ttl: `${ttlSeconds}s`, notification: { tag: alert.tag || undefined, channel_id: DUTY_CHANNEL } },
         apns: { headers: { "apns-priority": "10" } },
       },
     }),

@@ -3,9 +3,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { pushConfigured, sendAlerts } from "../_shared/push.ts";
 
 // Announces a newly posted duty to every active professional whose credentials
-// match it. Only the hospital (or one of its departments) that posted the duty
-// may trigger this, each duty is announced once, and the message is written
-// here, never taken from the browser.
+// match it. The database calls this when a duty is inserted (trigger
+// announce_new_duty); the poster's browser also asks, as a fallback. Either
+// way only a duty posted in the last hour is announced, each duty only once,
+// and the message is written here from the database, never taken from the caller.
 //
 // Browsers get Web Push (signed with LOCUM's VAPID key); the LOCUM app gets
 // Firebase Cloud Messaging. See _shared/push.ts.
@@ -37,24 +38,20 @@ serve(async (req) => {
     const { duty_id } = await req.json();
     if (!duty_id) return json({ error: "duty_id is required" }, 400);
 
-    const asUser = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } }
-    );
     const service = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     const { data: duty, error: dutyError } = await service
       .from("locum_duties")
-      .select("id, hospital_id, date, start_time, end_time, qualification, gross_pay, pay, doctor_pay, area, duty_type, booking_status")
+      .select("id, hospital_id, date, start_time, end_time, qualification, gross_pay, pay, doctor_pay, area, duty_type, booking_status, created_at")
       .eq("id", duty_id)
       .single();
     if (dutyError || !duty) return json({ error: "Duty not found" }, 404);
 
-    // Only the posting hospital or its department may announce the duty.
-    const { data: myHospital } = await asUser.rpc("my_hospital_id");
-    if (!myHospital || myHospital !== duty.hospital_id) return json({ error: "Not your duty" }, 403);
     if (duty.booking_status !== "open") return json({ skipped: "duty not open" });
+    // created_at is stored without a time zone, in UTC.
+    if (Date.now() - new Date(String(duty.created_at).replace(" ", "T") + "Z").getTime() > 60 * 60 * 1000) {
+      return json({ skipped: "not a new duty" });
+    }
 
     // Announce each duty once.
     const { error: logError } = await service.from("duty_push_log").insert({ duty_id: duty.id });

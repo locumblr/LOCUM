@@ -19,18 +19,19 @@ export default function useAutoRefresh(refresh, { intervalMs = 30000, enabled = 
       last = Date.now();
       latest.current();
     };
-    // Coming back after a while: refresh now. Brief focus changes don't count.
+    // Coming back after a while (or back online): refresh now, at most once per
+    // 5 seconds, so a flapping connection can't set off a burst of requests.
     const onReturn = () => { if (Date.now() - last > 5000) run(); };
 
     const timer = setInterval(run, intervalMs);
     document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("focus", onReturn);
-    window.addEventListener("online", run);
+    window.addEventListener("online", onReturn);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("focus", onReturn);
-      window.removeEventListener("online", run);
+      window.removeEventListener("online", onReturn);
     };
   }, [intervalMs, enabled]);
 }
